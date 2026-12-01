@@ -4,6 +4,16 @@ All notable changes to `@poli-page/nextjs` are documented here. Format follows [
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-01
+
+Requires `@poli-page/sdk` 0.17 (`^0.17.0`, `>=0.17.0 <0.18.0`) and passes the Poli Page API contract v0.17.0. There is no 0.16: the package shares its major.minor with the Poli Page API and had nothing to ship for that minor.
+
+### Changed
+
+- **Breaking:** requires `@poli-page/sdk` `^0.17.0` (was `^0.15.0`), in `package.json` and the example app.
+- Contract tests: CI runs the integration cases of the Poli Page API contract v0.17.0 (was v0.15.0).
+- API 0.17 adds the error codes `API_KEY_EXPIRED` (401, not retried: create a new key in the dashboard and update `POLI_PAGE_API_KEY`) and `PROJECT_OUT_OF_SCOPE` (403, not retried: use a key that includes the project). `INVALID_API_KEY` now also covers a revoked key, a deleted environment and a disabled or deleted service account. The route handler already answers any `PoliPageError` with its `toPayload()` and the API's status, so these codes need no change in the package.
+
 ## [0.15.0] - 2026-11-17
 
 Requires `@poli-page/sdk` 0.15 (`^0.15.0`, `>=0.15.0 <0.16.0`) and passes the Poli Page API contract v0.15.0. There is no 0.14: the package shares its major.minor with the Poli Page API and had nothing to ship for that minor.
@@ -53,6 +63,7 @@ First release on npm. It requires `@poli-page/sdk` 0.13 and passes the Poli Page
 - README: the Node.js requirement is `>=20.18.0`, as `engines` says.
 - Package `exports`: `require` now resolves the CommonJS type declarations (`dist/index.d.cts`). It resolved the ESM ones, so TypeScript with `node16` / `nodenext` module resolution typed a CommonJS consumer's import as ESM-only.
 
-[Unreleased]: https://github.com/poli-page/nextjs/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/poli-page/nextjs/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/poli-page/nextjs/compare/v0.15.0...v0.17.0
 [0.15.0]: https://github.com/poli-page/nextjs/compare/v0.13.0...v0.15.0
 [0.13.0]: https://github.com/poli-page/nextjs/releases/tag/v0.13.0
