@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { JSX, ReactNode } from 'react'
 
 type PanelId = 'r1' | 'r2' | 'r3' | 'r4'
 type PaneContent =
