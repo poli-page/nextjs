@@ -44,6 +44,12 @@ The dashboard at `/` walks through every SDK feature. Click each button — the 
 | `DELETE /documents/[id]` | 8. `documents.delete` | 204 |
 | `GET /errors/not-found` | 9. error mapping | 404 `{ code: 'TEMPLATE_NOT_FOUND', status, message, requestId }` (renders template `does-not-exist`) |
 
+### Query parameters
+
+The render routes (`GET /render/pdf`, `GET /render/stream`, `POST /render/file`, `POST /documents`) read the optional `project`, `template` and `name` parameters. The SDK input is `{ project, template, data: { name } }`, defaulting to `getting-started`, `welcome` and `SDK Demo`: `?name=Ada` renders the default template for Ada, `?template=does-not-exist` answers the 404 `TEMPLATE_NOT_FOUND` payload.
+
+`GET /documents/[id]/thumbnails` reads the optional `width` (64 to 1200, default 400) and `format` (`png`, `jpeg`, `webp`). An out-of-range value answers 400 with a JSON `{ code: 'VALIDATION_ERROR', message, status }` body.
+
 ## CLI script (SDK demo step 3)
 
 ```bash
