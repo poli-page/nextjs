@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 
-const script = readFileSync(resolve(__dirname, '../../example-app/scripts/render-to-file.ts'), 'utf8')
+const here = dirname(fileURLToPath(import.meta.url))
+const script = readFileSync(resolve(here, '../../example-app/scripts/render-to-file.ts'), 'utf8')
 
 describe('example-app render-to-file script', () => {
   it("imports renderToFile from the SDK's node entry", () => {
