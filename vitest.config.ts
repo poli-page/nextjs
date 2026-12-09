@@ -27,6 +27,19 @@ export default defineConfig({
     },
     projects: [
       {
+        // Why: tests/unit/example-app-demo.test.ts mocks modules the example app's routes import by
+        // bare name. The routes resolve them through example-app/node_modules, the test through the
+        // root's, so a mock would miss the route's copy. Aliasing both names to one file makes the
+        // test and the routes share a module id, with or without `npm ci` in example-app.
+        resolve: {
+          alias: [
+            { find: /^@poli-page\/nextjs$/, replacement: resolve(here, 'src/index.ts') },
+            {
+              find: /^@poli-page\/sdk\/node$/,
+              replacement: resolve(here, 'node_modules/@poli-page/sdk/dist/node.js'),
+            },
+          ],
+        },
         test: {
           name: 'unit',
           include: ['tests/unit/**/*.test.ts'],

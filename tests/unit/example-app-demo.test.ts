@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@poli-page/nextjs', async () => {
-  const src = await import('../../src/index.js')
+  const src = await vi.importActual<typeof import('../../src/index.js')>('../../src/index.js')
   return {
     createPoliPageRouteHandler: (
       handler: Parameters<typeof src.createPoliPageRouteHandler>[0],

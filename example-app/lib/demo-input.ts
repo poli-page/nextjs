@@ -22,7 +22,13 @@ function param(params: URLSearchParams, key: string, fallback: string): string {
   return value === null || value === '' ? fallback : value
 }
 
-/** The SDK input of the render routes: `?project=`, `?template=` and `?name=` over the defaults. */
+/**
+ * The SDK input of the render routes: `?project=`, `?template=` and `?name=` over the defaults.
+ *
+ * Why: the caller picks the project and template only so the demo page can try other inputs. The
+ * routes render with the server's API key and have no access control, so a real route must not
+ * forward a caller-chosen `project` or `template`: fix them in code or check them against an allow-list.
+ */
 export function demoRenderInput(req: Request): DemoRenderInput {
   const params = new URL(req.url).searchParams
   return {
