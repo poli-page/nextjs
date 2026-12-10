@@ -1,12 +1,9 @@
 import { createPoliPageRouteHandler } from '@poli-page/nextjs'
+import { demoRenderInput } from '../../../lib/demo-input'
 
-export const GET = createPoliPageRouteHandler(async ({ client }) => ({
+export const GET = createPoliPageRouteHandler(async ({ client, req }) => ({
   kind: 'stream' as const,
-  stream: await client.render.pdfStream({
-    project: 'getting-started',
-    template: 'welcome',
-    data: { name: 'World' },
-  }),
+  stream: await client.render.pdfStream(demoRenderInput(req)),
   filename: 'welcome.pdf',
   inline: true,
 }))

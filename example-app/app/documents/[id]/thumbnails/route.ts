@@ -1,7 +1,14 @@
 import { createPoliPageRouteHandler } from '@poli-page/nextjs'
+import { parseThumbnailOptions } from '../../../../lib/demo-input'
 
 export const GET = createPoliPageRouteHandler<{ id: string }>(async ({ client, params, req }) => {
-  const width = Number(new URL(req.url).searchParams.get('width') ?? '400')
-  const result = await client.documents.thumbnails(params.id, { width })
+  const parsed = parseThumbnailOptions(req)
+  if (!parsed.ok) {
+    return Response.json(
+      { code: 'VALIDATION_ERROR', message: parsed.message, status: 400 },
+      { status: 400 },
+    )
+  }
+  const result = await client.documents.thumbnails(params.id, parsed.options)
   return Response.json(result)
 })

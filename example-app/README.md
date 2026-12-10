@@ -1,6 +1,6 @@
 # example-app — `@poli-page/nextjs` interactive demo
 
-A self-contained Next 15 App Router app that exercises every public surface of `@poli-page/nextjs` against the live develop API. Includes an interactive dashboard at `/` (one button per SDK feature, document lifecycle state machine, inline PDF / HTML previews) and a standalone CLI script for offline rendering.
+A self-contained Next 16 App Router app that exercises every public surface of `@poli-page/nextjs` against the live develop API. Includes an interactive dashboard at `/` (one button per SDK feature, document lifecycle state machine, inline PDF / HTML previews) and a standalone CLI script for offline rendering.
 
 ## Prerequisites
 
@@ -44,10 +44,18 @@ The dashboard at `/` walks through every SDK feature. Click each button — the 
 | `DELETE /documents/[id]` | 8. `documents.delete` | 204 |
 | `GET /errors/not-found` | 9. error mapping | 404 `{ code: 'TEMPLATE_NOT_FOUND', status, message, requestId }` (renders template `does-not-exist`) |
 
+### Query parameters
+
+The render routes (`GET /render/pdf`, `GET /render/stream`, `POST /render/file`, `POST /documents`) read the optional `project`, `template` and `name` parameters. The SDK input is `{ project, template, data: { name } }`, defaulting to `getting-started`, `welcome` and `SDK Demo`: `?name=Ada` renders the default template for Ada, `?template=does-not-exist` answers the 404 `TEMPLATE_NOT_FOUND` payload.
+
+These parameters are a demo convenience: they let anyone who can reach the app render any template of the API key's organization and environment. Do not copy that into a real route; take the project and template from your own code, or check them against an allow-list.
+
+`GET /documents/[id]/thumbnails` reads the optional `width` (64 to 1200, default 400) and `format` (`png`, `jpeg`, `webp`). An out-of-range value answers 400 with a JSON `{ code: 'VALIDATION_ERROR', message, status }` body.
+
 ## CLI script (SDK demo step 3)
 
 ```bash
-npm run render-to-file    # writes /tmp/poli-page-demo-file.pdf
+npm run render-to-file    # writes output/welcome.pdf
 ```
 
 Runs the standalone `scripts/render-to-file.ts` via `tsx`. Demonstrates calling the SDK outside Next entirely.
@@ -55,5 +63,5 @@ Runs the standalone `scripts/render-to-file.ts` via `tsx`. Demonstrates calling 
 ## Architecture
 
 - Every route is a one-liner: `export const GET = createPoliPageRouteHandler(async ({ client, params }) => …)`. The factory builds the SDK client from `process.env`, materialises the discriminated-union return into a `Response`, and answers any thrown `PoliPageError` with its `toPayload()` JSON body (`{ code, message, status, requestId }`).
-- The dashboard at `/` is a single Client Component (`app/page.tsx`) with inline CSS — same aesthetic and state machine as the [`symfony-bundle`](https://github.com/poli-page/symfony-bundle) demo so the two integrations feel like one product.
+- The dashboard at `/` is a single Client Component (`app/page.tsx`) with inline CSS — same aesthetic and state machine as the [`symfony`](https://github.com/poli-page/symfony) demo so the two integrations feel like one product.
 - `next.config.ts` shims env loading from the parent repo's `.env` if present (workspace pattern; no per-app `.env.local` needed).
