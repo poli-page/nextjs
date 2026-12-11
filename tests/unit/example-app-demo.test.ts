@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { dirname, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PoliPageError } from '@poli-page/sdk'
 
@@ -169,5 +171,118 @@ describe('GET /documents/{id}/thumbnails', () => {
     expect(body).toMatchObject({ code: 'VALIDATION_ERROR', status: 400 })
     expect(body.message).not.toBe('')
     expect(mocks.client.documents.thumbnails).not.toHaveBeenCalled()
+  })
+})
+
+// The demo explorer: the kit page, its manifest and the vendored kit's stamp.
+const app = resolve(here, '../../example-app')
+const publicDir = join(app, 'public')
+
+interface ManifestCall {
+  id: string
+  group: string
+  label: string
+  call: string
+  method: string
+  route: string
+  fields: string[]
+  code: string
+  needsDocument?: boolean
+  storesDocument?: boolean
+  deletesDocument?: boolean
+}
+interface Manifest {
+  framework: string
+  package: string
+  version: string
+  docs: string
+  calls: ManifestCall[]
+}
+
+const manifest = JSON.parse(readFileSync(join(publicDir, 'demo-manifest.json'), 'utf8')) as Manifest
+const pinned = (
+  JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')) as {
+    dependencies: Record<string, string>
+  }
+).dependencies
+
+const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim()
+
+/** `/documents/{id}/preview` is handled by `app/documents/[id]/preview/route.ts`. */
+const handlerPath = (route: string): string =>
+  join(app, 'app', route.replace(/\{(\w+)\}/g, '[$1]'), 'route.ts')
+
+describe('GET / (example-app/app/page.tsx)', () => {
+  it('redirects to the kit page, which the app serves from public/', async () => {
+    const { default: Page } = (await import(/* @vite-ignore */ join(app, 'app/page.tsx'))) as {
+      default: () => never
+    }
+    // Next's redirect() throws an error whose digest reads `NEXT_REDIRECT;<type>;<url>;<status>;`.
+    let digest = ''
+    try {
+      Page()
+    } catch (e) {
+      digest = (e as { digest?: string }).digest ?? ''
+    }
+    const target = digest.split(';')[2] ?? ''
+    expect(target).toBe('/poli-demo/index.html')
+    expect(existsSync(join(publicDir, target))).toBe(true)
+  })
+})
+
+describe('public/demo-manifest.json', () => {
+  it('names the framework and the package pinned in example-app/package.json', () => {
+    expect(manifest.framework).toBe('Next.js')
+    expect(manifest.package).toBe('@poli-page/sdk')
+    expect(manifest.version).toBe(pinned[manifest.package]?.replace(/^[\^~]/, ''))
+    expect(manifest.docs).toBe('https://poli-page.github.io/nextjs/')
+  })
+
+  it('lists one call per route of the app', () => {
+    expect(manifest.calls.map((c) => `${c.method} ${c.route}`)).toEqual([
+      'GET /render/pdf',
+      'GET /render/stream',
+      'POST /render/file',
+      'POST /documents',
+      'GET /documents/{id}',
+      'GET /documents/{id}/preview',
+      'GET /documents/{id}/thumbnails',
+      'DELETE /documents/{id}',
+      'GET /errors/not-found',
+    ])
+  })
+
+  it.each(manifest.calls.map((c) => [c.id, c] as const))(
+    '%s: its code is verbatim in its handler',
+    (_id, call) => {
+      const source = readFileSync(handlerPath(call.route), 'utf8')
+      expect(source).toContain(`export const ${call.method} =`)
+      expect(call.code.trim()).not.toBe('')
+      expect(normalize(source)).toContain(normalize(call.code))
+    },
+  )
+
+  it('flags the calls that need, store or delete a document', () => {
+    const byFlag = (flag: 'needsDocument' | 'storesDocument' | 'deletesDocument'): string[] =>
+      manifest.calls.filter((c) => c[flag]).map((c) => c.id)
+    expect(byFlag('storesDocument')).toEqual(['documents-store'])
+    expect(byFlag('deletesDocument')).toEqual(['documents-delete'])
+    expect(byFlag('needsDocument')).toEqual([
+      'documents-get',
+      'documents-preview',
+      'documents-thumbnails',
+      'documents-delete',
+    ])
+  })
+})
+
+describe('public/poli-demo/STAMP.json', () => {
+  const stamp = JSON.parse(readFileSync(join(publicDir, 'poli-demo/STAMP.json'), 'utf8')) as {
+    files: Record<string, string>
+  }
+
+  it.each(Object.entries(stamp.files))('%s matches its sha256', (file, sha256) => {
+    const bytes = readFileSync(join(publicDir, 'poli-demo', file))
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha256)
   })
 })
