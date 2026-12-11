@@ -29,7 +29,7 @@ npm install
 npm run dev               # → http://localhost:3000
 ```
 
-The dashboard at `/` walks through every SDK feature. Click each button — the result panel shows the response inline (PDF in an iframe, JSON pretty-printed, a stored document's HTML preview srcdoc-mounted).
+`/` redirects to the demo explorer (the vendored kit in `public/poli-demo/`), which walks through every SDK call listed in `public/demo-manifest.json`: select a call, run it, and read the response next to the handler's own code. Store a document first to unlock the calls that need one.
 
 ## Routes
 
@@ -37,8 +37,9 @@ The dashboard at `/` walks through every SDK feature. Click each button — the 
 |---|---|---|
 | `GET /render/pdf` | 1. `render.pdf` | `application/pdf`, inline disposition |
 | `GET /render/stream` | 2. `render.pdfStream` | streamed `application/pdf` |
-| `POST /documents` | 4. `render.document` | `DocumentDescriptor` JSON |
+| `POST /documents` | 4. `render.document` | `DocumentDescriptor` JSON, plus `id` (a copy of `documentId`, which the explorer reads) |
 | `GET /documents/[id]` | 5. `documents.get` | 302 → presigned S3 URL |
+| `GET /documents/[id]/descriptor` | 5. `documents.get` (read by the explorer, which cannot follow the redirect above) | `DocumentDescriptor` JSON |
 | `GET /documents/[id]/thumbnails` | 6. `documents.thumbnails` | `Thumbnail[]` JSON |
 | `GET /documents/[id]/preview` | 7. `documents.preview` | stored doc's HTML preview |
 | `DELETE /documents/[id]` | 8. `documents.delete` | 204 |

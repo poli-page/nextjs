@@ -56,7 +56,7 @@ npm can only attach a trusted publisher to a package that already exists, so the
 
 ## Each release
 
-1. On a branch off `main`, set `version` in `package.json` (and the root entries of `package-lock.json` and the `..` entry of `example-app/package-lock.json`), move `[Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` with a fresh empty `## [Unreleased]` above it, and update the compare links at the bottom. Set the two `v…` labels in `example-app/app/page.tsx` to the version, and update the compatibility table in `README.md` when the minor or the supported Next.js/Node versions change.
+1. On a branch off `main`, set `version` in `package.json` (and the root entries of `package-lock.json` and the `..` entry of `example-app/package-lock.json`), move `[Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` with a fresh empty `## [Unreleased]` above it, and update the compare links at the bottom. Update the compatibility table in `README.md` when the minor or the supported Next.js/Node versions change.
 
    For a new minor `X.Y`: require `@poli-page/sdk` `^X.Y.0` in `package.json` and `example-app/package.json` (and their lock files, and the requirement named in `README.md` and `example-app/README.md`), pin the API contract's `vX.Y.0` commit in `.github/workflows/ci.yml` and `.github/workflows/release.yml`, and check them with `./scripts/check-release-versions.sh X.Y.0` (it needs network access to list the contract's tags).
 2. Open a PR, wait for CI, merge it.

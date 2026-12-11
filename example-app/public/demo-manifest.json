@@ -58,7 +58,7 @@
         "template",
         "name"
       ],
-      "code": "const descriptor = await client.render.document(demoRenderInput(req))",
+      "code": "const descriptor = await client.render.document(demoRenderInput(req))\nreturn Response.json({ ...descriptor, id: descriptor.documentId })",
       "storesDocument": true
     },
     {
@@ -67,9 +67,9 @@
       "label": "Get a document",
       "call": "documents.get()",
       "method": "GET",
-      "route": "/documents/{id}",
+      "route": "/documents/{id}/descriptor",
       "fields": [],
-      "code": "const descriptor = await client.documents.get(params.id)",
+      "code": "const descriptor = await client.documents.get(params.id)\nreturn Response.json(descriptor)",
       "needsDocument": true
     },
     {

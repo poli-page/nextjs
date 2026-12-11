@@ -10,7 +10,7 @@ import { PoliPageError } from '@poli-page/sdk'
 const mocks = vi.hoisted(() => ({
   client: {
     render: { pdf: vi.fn(), pdfStream: vi.fn(), document: vi.fn() },
-    documents: { thumbnails: vi.fn() },
+    documents: { thumbnails: vi.fn(), get: vi.fn() },
   },
   renderToFile: vi.fn(),
 }))
@@ -43,11 +43,15 @@ const getPdf = await loadRoute('render/pdf/route.ts', 'GET')
 const getStream = await loadRoute('render/stream/route.ts', 'GET')
 const postFile = await loadRoute('render/file/route.ts', 'POST')
 const postDocument = await loadRoute('documents/route.ts', 'POST')
+const getDescriptor = await loadRoute('documents/[id]/descriptor/route.ts', 'GET')
 const getThumbnails = await loadRoute('documents/[id]/thumbnails/route.ts', 'GET')
 
 const pdfBytes = new TextEncoder().encode('%PDF-1.4\nstub\n')
 const origin = 'http://localhost:3000'
 const noParams = { params: Promise.resolve({}) }
+
+// Shaped like the SDK's DocumentDescriptor: the document's id is `documentId`, there is no `id`.
+const descriptor = { documentId: 'doc_1', presignedPdfUrl: 'https://s3.example/doc_1.pdf' }
 
 const DEFAULT_INPUT = {
   project: 'getting-started',
@@ -72,7 +76,8 @@ beforeEach(() => {
         },
       }),
   )
-  mocks.client.render.document.mockResolvedValue({ id: 'doc_1' })
+  mocks.client.render.document.mockResolvedValue(descriptor)
+  mocks.client.documents.get.mockResolvedValue(descriptor)
   mocks.client.documents.thumbnails.mockResolvedValue([])
   mocks.renderToFile.mockResolvedValue(undefined)
 })
@@ -137,6 +142,26 @@ describe('GET /render/pdf errors', () => {
       status: 404,
       requestId: 'req_1',
     })
+  })
+})
+
+// The explorer kit reads the stored document's id from the JSON field `id` of POST /documents,
+// and runs every call with fetch(), which cannot read a 302 to a presigned URL on another origin.
+describe('the routes the explorer kit reads', () => {
+  it('POST /documents answers the descriptor with a string `id` (the kit unlocks the other calls on it)', async () => {
+    const res = await postDocument(new Request(`${origin}/documents`, { method: 'POST' }), noParams)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ ...descriptor, id: 'doc_1' })
+  })
+
+  it('GET /documents/{id}/descriptor answers documents.get() as JSON, not a redirect', async () => {
+    const res = await getDescriptor(new Request(`${origin}/documents/doc_1/descriptor`), {
+      params: Promise.resolve({ id: 'doc_1' }),
+    })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('application/json')
+    expect(mocks.client.documents.get).toHaveBeenCalledWith('doc_1')
+    expect(await res.json()).toEqual(descriptor)
   })
 })
 
@@ -244,7 +269,7 @@ describe('public/demo-manifest.json', () => {
       'GET /render/stream',
       'POST /render/file',
       'POST /documents',
-      'GET /documents/{id}',
+      'GET /documents/{id}/descriptor',
       'GET /documents/{id}/preview',
       'GET /documents/{id}/thumbnails',
       'DELETE /documents/{id}',
