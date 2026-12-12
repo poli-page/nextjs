@@ -4,10 +4,12 @@ import mdx from '@astrojs/mdx';
 import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 
+import { withTheme } from './src/preset/theme/with-theme.js';
 import {
   polipagePreset,
   enforcePageShape,
   canonicalSlugs,
+  PROFILES,
 } from './src/preset/index.js';
 
 // The preset lives at docs/src/preset/. It's vendored from the
@@ -16,6 +18,14 @@ import {
 // components (e.g. `@preset/components/ApiKeyCallout.astro`) and the
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
+
+// The site has no home page (`/` redirects to the Install page, below), but the
+// preset's integration profile lists `index.mdx` as a required page. The preset is
+// vendored and never edited here, so the requirement is dropped from this site's
+// config instead.
+PROFILES.integration.requiredPages = PROFILES.integration.requiredPages.filter(
+  (page) => page !== 'index.mdx',
+);
 
 // The page-set lint, with the integration profile. It goes in both places:
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
@@ -26,6 +36,8 @@ const lint = [enforcePageShape, [canonicalSlugs, { profile: 'integration' }]];
 export default defineConfig({
   site: 'https://poli-page.github.io',
   base: '/nextjs',
+  // The site has no home page: `/` opens the Install page.
+  redirects: { '/': '/nextjs/getting-started/install/' },
   vite: {
     resolve: {
       alias: { '@preset': presetRoot },
@@ -36,13 +48,15 @@ export default defineConfig({
   },
   integrations: [
     starlight(
-      polipagePreset({
-        profile: 'integration',
-        framework: 'Next.js',
-        repo: 'poli-page/nextjs',
-      }),
+      withTheme(
+        polipagePreset({
+          profile: 'integration',
+          framework: 'Next.js',
+          repo: 'poli-page/nextjs',
+        }),
+      ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
-    mdx({ optimize: true, remarkPlugins: lint }),
+    mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
   ],
 });
