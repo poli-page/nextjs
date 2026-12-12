@@ -1,6 +1,6 @@
 # example-app — `@poli-page/nextjs` interactive demo
 
-A self-contained Next 16 App Router app that exercises every public surface of `@poli-page/nextjs` against the live develop API. Includes an interactive dashboard at `/` (one button per SDK feature, document lifecycle state machine, inline PDF / HTML previews) and a standalone CLI script for offline rendering.
+A self-contained Next 16 App Router app that exercises every public surface of `@poli-page/nextjs` against the live develop API. Includes the shared Poli Page demo explorer at `/` (pick a call, edit its fields, run it, see its code and result) and a standalone CLI script for offline rendering.
 
 ## Prerequisites
 
@@ -29,7 +29,7 @@ npm install
 npm run dev               # → http://localhost:3000
 ```
 
-The dashboard at `/` walks through every SDK feature. Click each button — the result panel shows the response inline (PDF in an iframe, JSON pretty-printed, a stored document's HTML preview srcdoc-mounted).
+`/` redirects to the demo explorer (the vendored kit in `public/poli-demo/`), which walks through every SDK call listed in `public/demo-manifest.json`: select a call, run it, and read the response next to the handler's own code. Store a document first to unlock the calls that need one.
 
 ## Routes
 
@@ -37,8 +37,9 @@ The dashboard at `/` walks through every SDK feature. Click each button — the 
 |---|---|---|
 | `GET /render/pdf` | 1. `render.pdf` | `application/pdf`, inline disposition |
 | `GET /render/stream` | 2. `render.pdfStream` | streamed `application/pdf` |
-| `POST /documents` | 4. `render.document` | `DocumentDescriptor` JSON |
+| `POST /documents` | 4. `render.document` | `DocumentDescriptor` JSON, plus `id` (a copy of `documentId`, which the explorer reads) |
 | `GET /documents/[id]` | 5. `documents.get` | 302 → presigned S3 URL |
+| `GET /documents/[id]/descriptor` | 5. `documents.get` (read by the explorer, which cannot follow the redirect above) | `DocumentDescriptor` JSON |
 | `GET /documents/[id]/thumbnails` | 6. `documents.thumbnails` | `Thumbnail[]` JSON |
 | `GET /documents/[id]/preview` | 7. `documents.preview` | stored doc's HTML preview |
 | `DELETE /documents/[id]` | 8. `documents.delete` | 204 |
@@ -63,5 +64,5 @@ Runs the standalone `scripts/render-to-file.ts` via `tsx`. Demonstrates calling 
 ## Architecture
 
 - Every route is a one-liner: `export const GET = createPoliPageRouteHandler(async ({ client, params }) => …)`. The factory builds the SDK client from `process.env`, materialises the discriminated-union return into a `Response`, and answers any thrown `PoliPageError` with its `toPayload()` JSON body (`{ code, message, status, requestId }`).
-- The dashboard at `/` is a single Client Component (`app/page.tsx`) with inline CSS — same aesthetic and state machine as the [`symfony`](https://github.com/poli-page/symfony) demo so the two integrations feel like one product.
+- `/` redirects (`app/page.tsx`) to the shared demo kit vendored in `public/poli-demo/` (never edited here; `STAMP.json` holds the sha256 of each file). The kit reads `public/demo-manifest.json`: one call per route, each with its `code` copied verbatim from the handler. `tests/unit/example-app-demo.test.ts` checks both the code and the stamp.
 - `next.config.ts` shims env loading from the parent repo's `.env` if present (workspace pattern; no per-app `.env.local` needed).

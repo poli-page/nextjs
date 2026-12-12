@@ -1,0 +1,123 @@
+{
+  "framework": "Next.js",
+  "package": "@poli-page/sdk",
+  "version": "0.19.0",
+  "docs": "https://poli-page.github.io/nextjs/",
+  "calls": [
+    {
+      "id": "render-pdf",
+      "group": "Render",
+      "label": "Render a PDF",
+      "call": "render.pdf()",
+      "method": "GET",
+      "route": "/render/pdf",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "bytes: await client.render.pdf(demoRenderInput(req)),"
+    },
+    {
+      "id": "render-stream",
+      "group": "Render",
+      "label": "Stream a PDF",
+      "call": "render.pdfStream()",
+      "method": "GET",
+      "route": "/render/stream",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "stream: await client.render.pdfStream(demoRenderInput(req)),"
+    },
+    {
+      "id": "render-file",
+      "group": "Render",
+      "label": "Render to a file",
+      "call": "renderToFile()",
+      "method": "POST",
+      "route": "/render/file",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "await renderToFile(\n  client,\n  demoRenderInput(req),\n  OUTPUT_PATH,\n)"
+    },
+    {
+      "id": "documents-store",
+      "group": "Documents",
+      "label": "Store a document",
+      "call": "render.document()",
+      "method": "POST",
+      "route": "/documents",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "const descriptor = await client.render.document(demoRenderInput(req))\nreturn Response.json({ ...descriptor, id: descriptor.documentId })",
+      "storesDocument": true
+    },
+    {
+      "id": "documents-get",
+      "group": "Documents",
+      "label": "Get a document",
+      "call": "documents.get()",
+      "method": "GET",
+      "route": "/documents/{id}/descriptor",
+      "fields": [],
+      "code": "const descriptor = await client.documents.get(params.id)\nreturn Response.json(descriptor)",
+      "needsDocument": true
+    },
+    {
+      "id": "documents-preview",
+      "group": "Documents",
+      "label": "Preview a document",
+      "call": "documents.preview()",
+      "method": "GET",
+      "route": "/documents/{id}/preview",
+      "fields": [],
+      "code": "const result = await client.documents.preview(params.id)",
+      "needsDocument": true
+    },
+    {
+      "id": "documents-thumbnails",
+      "group": "Documents",
+      "label": "Thumbnails of a document",
+      "call": "documents.thumbnails()",
+      "method": "GET",
+      "route": "/documents/{id}/thumbnails",
+      "fields": [
+        "width",
+        "format"
+      ],
+      "code": "const result = await client.documents.thumbnails(params.id, parsed.options)",
+      "needsDocument": true
+    },
+    {
+      "id": "documents-delete",
+      "group": "Documents",
+      "label": "Delete a document",
+      "call": "documents.delete()",
+      "method": "DELETE",
+      "route": "/documents/{id}",
+      "fields": [],
+      "code": "await client.documents.delete(params.id)",
+      "needsDocument": true,
+      "deletesDocument": true
+    },
+    {
+      "id": "errors-not-found",
+      "group": "Errors",
+      "label": "Template not found",
+      "call": "render.pdf()",
+      "method": "GET",
+      "route": "/errors/not-found",
+      "fields": [],
+      "code": "await client.render.pdf({\n  project: 'getting-started',\n  template: 'does-not-exist',\n  data: {},\n})"
+    }
+  ]
+}
