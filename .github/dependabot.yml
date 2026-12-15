@@ -1,9 +1,18 @@
+# Dependabot: bump only when forced, by the smallest step (same policy as
+# poli-page/poli-page .github/dependabot.yml, agreed 2026-12-15).
+#
+# - Version updates only for our own packages (`allow` below: the SDK, the API
+#   contract action). A newer third-party release alone opens nothing.
+# - Security updates still open for every dependency, at the lowest fixed
+#   version, grouped per ecosystem (`applies-to: security-updates`).
+# - End of support or a named need: add that dependency to the entry's `allow`
+#   with an `ignore` cap just above the target (e.g. `versions: ['>=3']`), let
+#   Dependabot open the PR, then remove both once it merges.
+# - Never `open-pull-requests-limit: 0`: it suppressed security PRs in
+#   poli-page/poli-page.
+
 version: 2
 updates:
-  # One npm entry for both packages. The root library and example-app both
-  # depend on @poli-page/sdk; bumping it in only one of them installs two SDK
-  # copies and breaks the example-app build (nominal PoliPage type mismatch).
-  # group-by: dependency-name makes each bump one PR across both directories.
   - package-ecosystem: npm
     directories:
       - /
@@ -13,42 +22,39 @@ updates:
     labels:
       - dependencies
     ignore:
-      # TypeScript 7: @typescript-eslint 8 peers typescript <6.1. Lift once it supports 7.
       - dependency-name: typescript
-        update-types: ['version-update:semver-major']
-    groups:
-      npm-across-directories:
-        patterns:
-          - '*'
-        group-by: dependency-name
-    # Dependabot proposes a release only once it is 3 days old: a hijacked
-    # package is usually caught and pulled within that window. Security
-    # updates are exempt and still arrive at once.
+        update-types:
+          - version-update:semver-major
     cooldown:
       default-days: 3
-
+    allow:
+      - dependency-name: "*poli-page*"
+      - dependency-name: "*poli_page*"
+      - dependency-name: "*PoliPage*"
+      - dependency-name: "page.poli*"
+    groups:
+      security-npm:
+        applies-to: security-updates
+        patterns:
+          - "*"
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      # Daily: a new API contract version (poli-page/api-contract) arrives as a PR at once.
       interval: daily
     labels:
       - dependencies
       - ci
-    # Dependabot waits 3 days after a release by default. The API contract is
-    # exempt so its PR arrives the next day; other actions keep the wait.
     cooldown:
       default-days: 3
       exclude:
-        - 'poli-page/api-contract'
+        - poli-page/api-contract
+    allow:
+      - dependency-name: "poli-page/*"
     groups:
-      # The API contract gets PRs of its own: a contract bump shows what the
-      # API change breaks, never mixed with other action bumps.
       api-contract:
         patterns:
-          - 'poli-page/api-contract'
-      actions:
+          - poli-page/api-contract
+      security-github-actions:
+        applies-to: security-updates
         patterns:
-          - '*'
-        exclude-patterns:
-          - 'poli-page/api-contract'
+          - "*"
