@@ -8,9 +8,8 @@
 # 0.N requires @poli-page/sdk 0.N.x. This script:
 #   - fails unless package.json and example-app/package.json require
 #     @poli-page/sdk as ^X.Y or ^X.Y.Z with the release's major.minor;
-#   - reads the contract commit pinned in .github/workflows/ci.yml (never its
-#     `# vX.Y.Z` comment), checks that the Release workflow pins the same
-#     commit, lists the contract repository's tags, and fails unless that
+#   - reads the contract commit pinned in api-contract.pin (never its `vX.Y.Z`
+#     label), lists the contract repository's tags, and fails unless that
 #     commit carries a stable tag vX.Y.Z with the release's major.minor.
 # Patch numbers are free.
 #
@@ -20,16 +19,9 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CI_WORKFLOW="$REPO_ROOT/.github/workflows/ci.yml"
-RELEASE_WORKFLOW="$REPO_ROOT/.github/workflows/release.yml"
 REMOTE="${API_CONTRACT_REMOTE:-https://github.com/poli-page/api-contract.git}"
 
 fail() { echo "check-release-versions: $1" >&2; exit 1; }
-
-# The first poli-page/api-contract commit a workflow pins, or nothing.
-pinned_sha() {
-    sed -n 's|.*uses: poli-page/api-contract@\([0-9a-f]\{40\}\).*|\1|p' "$1" | head -n 1
-}
 
 [ "$#" -eq 1 ] || fail "usage: $(basename "$0") X.Y.Z"
 version="${1#v}"
@@ -57,16 +49,10 @@ for manifest in package.json example-app/package.json; do
 done
 echo "@poli-page/sdk ^$release_minor is required, matching release v$version"
 
-contract_sha="$(pinned_sha "$CI_WORKFLOW")"
-[ -n "$contract_sha" ] || fail "no poli-page/api-contract pin found in .github/workflows/ci.yml"
+# The first line of api-contract.pin: "<40-hex commit> vX.Y.Z", read by every workflow that runs the contract.
+contract_sha="$(sed -n '1s/^\([0-9a-f]\{40\}\) v[0-9][0-9A-Za-z.-]*$/\1/p' "$REPO_ROOT/api-contract.pin" 2>/dev/null || true)"
+[ -n "$contract_sha" ] || fail "api-contract.pin: the first line must be '<40-hex commit> vX.Y.Z'"
 short_sha="${contract_sha:0:8}"
-
-# The Release workflow runs the contract tests with its own pin: it must be the same commit.
-release_sha="$(pinned_sha "$RELEASE_WORKFLOW")"
-if [ "$release_sha" != "$contract_sha" ]; then
-    release_pin="${release_sha:0:8}"
-    fail "the API contract pins differ: .github/workflows/ci.yml has $short_sha, .github/workflows/release.yml has ${release_pin:-none}; pin the same commit in both"
-fi
 
 tags="$(git ls-remote --tags "$REMOTE")" || fail "cannot list the tags of $REMOTE"
 
