@@ -219,7 +219,7 @@ Releases are cut by pushing a `vX.Y.Z` tag; see [RELEASING.md](RELEASING.md).
 
 ### Contract tests
 
-`tests/contract/contract.test.ts` runs the integration cases (`impl.*`) of the [Poli Page API contract](https://github.com/poli-page/api-contract) against the example app, served by a Next.js production server started from its build, with its SDK pointed at a local mock API. CI runs them against the contract version pinned in `.github/workflows/ci.yml`. Locally, build the package and the example app, then point `POLI_CONTRACT` at a `contract.json` (without it, the contract tests are skipped):
+`tests/contract/contract.test.ts` runs the integration cases (`impl.*`) of the [Poli Page API contract](https://github.com/poli-page/api-contract) against the example app, served by a Next.js production server started from its build, with its SDK pointed at a local mock API. CI runs them against the contract version pinned in `api-contract.pin`. Locally, build the package and the example app, then point `POLI_CONTRACT` at a `contract.json` (without it, the contract tests are skipped):
 
 ```bash
 npm run build && (cd example-app && npm ci && npm run build)
