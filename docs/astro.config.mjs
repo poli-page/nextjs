@@ -5,6 +5,7 @@ import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 
 import { withTheme } from './src/preset/theme/with-theme.js';
+import { rehypeInlineCodeBreaks } from './src/preset/theme/inline-code-breaks.js';
 import {
   polipagePreset,
   enforcePageShape,
@@ -31,6 +32,10 @@ PROFILES.integration.requiredPages = PROFILES.integration.requiredPages.filter(
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
 const lint = [enforcePageShape, [canonicalSlugs, { profile: 'integration' }]];
 
+// Keeps inline code chips whole and wraps tables so a wide one scrolls (the
+// theme's plugin). Same two places as the lint.
+const rehypePlugins = [rehypeInlineCodeBreaks];
+
 // Run `astro build` from this folder (`npm run build` in docs/): the preset
 // and the lint read the pages from the working directory.
 export default defineConfig({
@@ -44,7 +49,7 @@ export default defineConfig({
     },
   },
   markdown: {
-    processor: unified({ remarkPlugins: lint }),
+    processor: unified({ remarkPlugins: lint, rehypePlugins }),
   },
   integrations: [
     starlight(
@@ -57,6 +62,6 @@ export default defineConfig({
       ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
-    mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
+    mdx({ optimize: true, gfm: true, remarkPlugins: lint, rehypePlugins }),
   ],
 });
