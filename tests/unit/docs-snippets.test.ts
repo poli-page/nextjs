@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { it, expect, vi } from 'vitest'
 import { existsSync, readdirSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { getSortedRoutes } from 'next/dist/shared/lib/router/utils/sorted-routes.js'
 import { readRepoFile as read, ROOT } from './repo-files.js'
 
@@ -11,10 +11,23 @@ const DOCS_PAGES = [
   'concepts/responses',
   'concepts/route-handlers',
   'getting-started/install',
+  'getting-started/quick-start',
+  'production/errors',
+  'production/observability',
+  'production/testing',
+  'reference/api',
 ].map((page) => `docs/src/content/docs/${page}.mdx`)
 
 /** GitHub cannot embed a file in README.md, so it links to them. */
 const PAGES = ['README.md', ...DOCS_PAGES]
+
+/** Every page of the docs site, so that a page added later cannot have inline code either. */
+const SITE_PAGES = readdirSync(join(ROOT, 'docs/src/content/docs'), {
+  recursive: true,
+  withFileTypes: true,
+})
+  .filter((entry) => /\.mdx?$/.test(entry.name))
+  .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)))
 
 /** Fences that are not framework code: shell commands, env files and JSON answers. */
 const OTHER_LANGUAGES = ['bash', 'json']
@@ -28,18 +41,16 @@ function referencedFiles(page: string): string[] {
   )
 }
 
-describe.each(PAGES)('%s', (page) => {
-  it('has no inline framework-language fence', () => {
-    const fences = read(page).matchAll(/^[ \t]*```(.*)\n[\s\S]*?^[ \t]*```[ \t]*$/gm)
-    const languages = [...fences].map((match) => (match[1] as string).trim())
-    expect(languages.filter((language) => !OTHER_LANGUAGES.includes(language))).toEqual([])
-  })
+it.each(['README.md', ...SITE_PAGES])('%s has no inline framework-language fence', (page) => {
+  const fences = read(page).matchAll(/^[ \t]*```(.*)\n[\s\S]*?^[ \t]*```[ \t]*$/gm)
+  const languages = [...fences].map((match) => (match[1] as string).trim())
+  expect(languages.filter((language) => !OTHER_LANGUAGES.includes(language))).toEqual([])
+})
 
-  it('takes its code from files that exist in example-app/', () => {
-    const files = referencedFiles(page)
-    expect(files.length).toBeGreaterThan(0)
-    expect(files.filter((file) => !existsSync(join(ROOT, file)))).toEqual([])
-  })
+it.each(PAGES)('%s takes its code from files that exist in example-app/', (page) => {
+  const files = referencedFiles(page)
+  expect(files.length).toBeGreaterThan(0)
+  expect(files.filter((file) => !existsSync(join(ROOT, file)))).toEqual([])
 })
 
 // The docs site is not built by the pull request's CI, so an unshown import would go unseen.
@@ -73,3 +84,15 @@ it('the routes of example-app/snippets/ can live in one Next.js app', () => {
   expect(routes.length).toBeGreaterThan(0)
   expect(() => getSortedRoutes(routes)).not.toThrow()
 })
+
+// The snippet resolves the SDK from example-app/node_modules when that is installed, and src/ from
+// the root's. The handler knows a PoliPageError by its class, so both must get the same one.
+vi.mock('../../example-app/node_modules/@poli-page/sdk/dist/index.js', () =>
+  vi.importActual('@poli-page/sdk'),
+)
+
+// Runs the Testing page's example: its tests register here. A computed path, so that the root
+// typecheck, which runs before the package is built, does not follow it.
+await import(
+  /* @vite-ignore */ resolve(ROOT, 'example-app/snippets/app/invoices/[number]/route.test.ts')
+)

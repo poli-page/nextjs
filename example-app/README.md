@@ -60,7 +60,7 @@ These parameters are a demo convenience: they let anyone who can reach the app r
 
 ## Snippets
 
-`snippets/` holds the code the documentation site shows and the repository's README links to, laid out as in your own app. These files are not routes of this app: `npm run build` only type-checks them.
+`snippets/` holds the code the documentation site shows and the repository's README links to. `snippets/app/` and `snippets/lib/` are laid out as in your own app, and `snippets/api/` holds the declarations of the site's API page. These files are not routes of this app: `npm run build` only type-checks them, and `lib/api-reference-check.ts` fails it when a declaration differs from the package's.
 
 ## CLI script (SDK demo step 3)
 

@@ -3,6 +3,9 @@ title: Errors
 description: How the route handler answers PoliPageError as JSON, the status mapping, and how to handle errors yourself in Next.js.
 ---
 
+import { Code } from '@astrojs/starlight/components'
+import rateLimitRoute from '@example-app/snippets/app/reports/[id]/route.ts?raw'
+
 The SDK raises a single `PoliPageError` class. `createPoliPageRouteHandler` catches it and answers with a typed JSON response, so a failed render never becomes an unhandled 500 with a stack trace.
 
 ## The error
@@ -47,26 +50,7 @@ You can also catch a specific error inside your function and return your own `Re
 
 ## Example
 
-```ts
-// app/invoices/[id]/route.ts
-import { createPoliPageRouteHandler } from '@poli-page/nextjs'
-import { PoliPageError } from '@poli-page/sdk'
-
-export const GET = createPoliPageRouteHandler(async ({ client }) => {
-  try {
-    return await client.render.pdf({
-      project: 'billing',
-      template: 'invoice',
-      data: { invoiceNumber: 'INV-001' },
-    })
-  } catch (err) {
-    if (err instanceof PoliPageError && err.isRateLimitError()) {
-      return new Response('Slow down', { status: 429, headers: { 'Retry-After': '60' } })
-    }
-    throw err
-  }
-})
-```
+<Code code={rateLimitRoute} lang="ts" title="app/reports/[id]/route.ts" />
 
 ## See also
 - [Route handlers](../../concepts/route-handlers/)

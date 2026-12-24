@@ -3,6 +3,10 @@ title: Observability
 description: Log and trace Poli Page requests from Next.js with the SDK's onRequest, onResponse, onRetry and onError callbacks.
 ---
 
+import { Code } from '@astrojs/starlight/components'
+import observedClient from '@example-app/snippets/lib/observed-poli-page.ts?raw'
+import downloadRoute from '@example-app/snippets/app/invoices/[number]/download/route.ts?raw'
+
 `createPoliPageClient` passes four optional callbacks straight to the SDK client: `onRequest`, `onResponse`, `onRetry` and `onError`. They are the integration's only observability hooks; wire them to your logger, metrics or tracer.
 
 ## The callbacks
@@ -26,31 +30,9 @@ The route handler's own `onError` option is a different hook: it handles any err
 
 ## Example
 
-```ts
-// lib/poli-page.ts
-import { createPoliPageClient } from '@poli-page/nextjs'
+<Code code={observedClient} lang="ts" title="lib/observed-poli-page.ts" />
 
-export const poliPage = createPoliPageClient({
-  onRequest: (event) => console.debug(`${event.method} ${event.url} attempt=${event.attempt}`),
-  onResponse: (event) => console.info(`${event.status} in ${event.durationMs}ms requestId=${event.requestId ?? '-'}`),
-  onRetry: (event) => console.warn(`retry in ${event.delayMs}ms: ${event.reason.code}`),
-  onError: (err) => console.error(`${err.code} requestId=${err.requestId ?? '-'}: ${err.message}`),
-})
-```
-
-```ts
-// app/invoices/[id]/route.ts
-import { createPoliPageRouteHandler } from '@poli-page/nextjs'
-import { poliPage } from '@/lib/poli-page'
-
-export const GET = createPoliPageRouteHandler(
-  async ({ client }) => ({
-    kind: 'pdf',
-    bytes: await client.render.pdf({ project: 'billing', template: 'invoice', data: {} }),
-  }),
-  { client: poliPage },
-)
-```
+<Code code={downloadRoute} lang="ts" title="app/invoices/[number]/download/route.ts" />
 
 ## See also
 - [Configuration](../../concepts/configuration/)

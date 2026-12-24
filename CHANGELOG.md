@@ -11,7 +11,7 @@ All notable changes to `@poli-page/nextjs` are documented here. Format follows [
 - Example app: new routes `GET /render/preview`, `GET /me`, `GET /documents/{id}/proof` and `GET /documents/{id}/verify`.
 - Contract tests: the example app's demo manifest is checked against the contract's demo routes.
 - Example app: the demo explorer lists the four new routes, and its Get a document call uses `GET /documents/{id}`, which answers the descriptor as JSON to a request whose `Accept` header has no `text/html`. `GET /documents/{id}/descriptor` is gone.
-- Docs: the Install, Client access, Configuration, Responses and Route handlers pages show code from files of `example-app/`, which its build type-checks, and the README links to those files. The README and the Route handlers page list the example app's routes, and the contract tests check that both name every demo route.
+- Docs: every page's TypeScript comes from files of `example-app/`, which its build type-checks (the API page's declarations are also checked against the package's), and the README links to such files. The README and the Route handlers page list the example app's routes, and the contract tests check that both name every demo route.
 
 ## [0.17.0] - 2026-12-01
 
