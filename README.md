@@ -178,7 +178,7 @@ export const GET = createPoliPageRouteHandler(async ({ client }) => {
 
 ## Example app
 
-A Next 15 App Router demo lives in [`example-app/`](example-app/). It covers every SDK demo step (`render.pdf`, `render.pdfStream`, `render.document`, `documents.get` redirect, `documents.thumbnails`, `documents.preview`, `documents.delete`, plus a `GET /errors/not-found` route that answers `404 TEMPLATE_NOT_FOUND`) and includes an interactive dashboard at `/` and a standalone `npm run render-to-file` script.
+A Next 16 App Router demo lives in [`example-app/`](example-app/). It covers every SDK demo step (`render.pdf`, `render.pdfStream`, `render.document`, `documents.get` redirect, `documents.thumbnails`, `documents.preview`, `documents.delete`, `render.preview`, `documents.proof`, `documents.verify`, `auth.whoami`, plus a `GET /errors/not-found` route that answers `404 TEMPLATE_NOT_FOUND`) and includes an interactive dashboard at `/` and a standalone `npm run render-to-file` script.
 
 It depends on this repository's package (`file:..`), so build the package first:
 
@@ -219,14 +219,14 @@ Releases are cut by pushing a `vX.Y.Z` tag; see [RELEASING.md](RELEASING.md).
 
 ### Contract tests
 
-`tests/contract/contract.test.ts` runs the integration cases (`impl.*`) of the [Poli Page API contract](https://github.com/poli-page/api-contract) against the example app, served by a Next.js production server started from its build, with its SDK pointed at a local mock API. CI runs them against the contract version pinned in `api-contract.pin`. Locally, build the package and the example app, then point `POLI_CONTRACT` at a `contract.json` (without it, the contract tests are skipped):
+`tests/contract/contract.test.ts` runs the integration cases (`impl.*`) of the [Poli Page API contract](https://github.com/poli-page/api-contract) against the example app, served by a Next.js production server started from its build, with its SDK pointed at a local mock API. The package and the example app install `@poli-page/sdk` from the commit of [`sdk-node`](https://github.com/poli-page/sdk-node) that `sdk.pin` names, and `api-contract.pin` is that commit's own contract pin; CI runs the cases of that contract, and every one must pass. Locally, build the package and the example app, then point `POLI_CONTRACT` at the `contract.json` of that commit (without it, the run fails):
 
 ```bash
 npm run build && (cd example-app && npm ci && npm run build)
 POLI_CONTRACT=/path/to/contract.json npm test
 ```
 
-`tests/contract-skip.json` lists the cases allowed to fail, each with its reason. The example app always runs on its own locked Next.js 15 (it uses `next.config.ts` and `typedRoutes`, which need Next 15), so on the Next 14 CI legs only the unit tests and the typecheck run against Next 14.
+The example app always runs on its own locked Next.js 16 (its `next.config.ts` needs Next 15 or later), so on the Next 14 CI legs only the unit tests and the typecheck run against Next 14.
 
 ## License
 

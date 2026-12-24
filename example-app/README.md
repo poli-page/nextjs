@@ -16,7 +16,7 @@ The demo renders the `getting-started` project's `welcome` template, which every
 
 ## Setup
 
-The app depends on the package in the parent directory (`"@poli-page/nextjs": "file:.."`) and on `@poli-page/sdk` `^0.17.0` from npm. Build the package first, then install the app:
+The app depends on the package in the parent directory (`"@poli-page/nextjs": "file:.."`) and on the `@poli-page/sdk` commit that `../sdk.pin` names, installed from GitHub. Build the package first, then install the app:
 
 ```bash
 (cd .. && npm install && npm run build)
@@ -44,10 +44,16 @@ npm run dev               # → http://localhost:3000
 | `GET /documents/[id]/preview` | 7. `documents.preview` | stored doc's HTML preview |
 | `DELETE /documents/[id]` | 8. `documents.delete` | 204 |
 | `GET /errors/not-found` | 9. error mapping | 404 `{ code: 'TEMPLATE_NOT_FOUND', status, message, requestId }` (renders template `does-not-exist`) |
+| `GET /render/preview` | `render.preview` | the render's HTML preview, without storing a document |
+| `GET /documents/[id]/proof` | `documents.proof` | the document's proof JSON |
+| `GET /documents/[id]/verify` | `documents.get`, `documents.verify` | verification of the recorded SHA-256, or 404 `NOT_FOUND` when none was recorded |
+| `GET /me` | `auth.whoami` | the API key's identity: `{ auth, key, org }` |
+
+`GET /me` tells any caller who the server's API key is (organization, key name and preview). A real app must put such a route behind its own access control.
 
 ### Query parameters
 
-The render routes (`GET /render/pdf`, `GET /render/stream`, `POST /render/file`, `POST /documents`) read the optional `project`, `template` and `name` parameters. The SDK input is `{ project, template, data: { name } }`, defaulting to `getting-started`, `welcome` and `SDK Demo`: `?name=Ada` renders the default template for Ada, `?template=does-not-exist` answers the 404 `TEMPLATE_NOT_FOUND` payload.
+The render routes (`GET /render/pdf`, `GET /render/stream`, `GET /render/preview`, `POST /render/file`, `POST /documents`) read the optional `project`, `template` and `name` parameters. The SDK input is `{ project, template, data: { name } }`, defaulting to `getting-started`, `welcome` and `SDK Demo`: `?name=Ada` renders the default template for Ada, `?template=does-not-exist` answers the 404 `TEMPLATE_NOT_FOUND` payload.
 
 These parameters are a demo convenience: they let anyone who can reach the app render any template of the API key's organization and environment. Do not copy that into a real route; take the project and template from your own code, or check them against an allow-list.
 
@@ -64,5 +70,5 @@ Runs the standalone `scripts/render-to-file.ts` via `tsx`. Demonstrates calling 
 ## Architecture
 
 - Every route is a one-liner: `export const GET = createPoliPageRouteHandler(async ({ client, params }) => …)`. The factory builds the SDK client from `process.env`, materialises the discriminated-union return into a `Response`, and answers any thrown `PoliPageError` with its `toPayload()` JSON body (`{ code, message, status, requestId }`).
-- `/` redirects (`app/page.tsx`) to the shared demo kit vendored in `public/poli-demo/` (never edited here; `STAMP.json` holds the sha256 of each file). The kit reads `public/demo-manifest.json`: one call per route, each with its `code` copied verbatim from the handler. `tests/unit/example-app-demo.test.ts` checks both the code and the stamp.
+- `/` redirects (`app/page.tsx`) to the shared demo kit vendored in `public/poli-demo/` (never edited here; `STAMP.json` holds the sha256 of each file). The kit reads `public/demo-manifest.json`: its calls, each with its `code` copied verbatim from the handler. `tests/unit/example-app-demo.test.ts` checks both the code and the stamp.
 - `next.config.ts` shims env loading from the parent repo's `.env` if present (workspace pattern; no per-app `.env.local` needed).
