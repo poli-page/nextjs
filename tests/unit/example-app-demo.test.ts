@@ -10,7 +10,7 @@ import { PoliPageError } from '@poli-page/sdk'
 const mocks = vi.hoisted(() => ({
   client: {
     render: { pdf: vi.fn(), pdfStream: vi.fn(), document: vi.fn() },
-    documents: { thumbnails: vi.fn(), get: vi.fn() },
+    documents: { thumbnails: vi.fn(), get: vi.fn(), verify: vi.fn() },
   },
   renderToFile: vi.fn(),
 }))
@@ -45,6 +45,7 @@ const postFile = await loadRoute('render/file/route.ts', 'POST')
 const postDocument = await loadRoute('documents/route.ts', 'POST')
 const getDescriptor = await loadRoute('documents/[id]/descriptor/route.ts', 'GET')
 const getThumbnails = await loadRoute('documents/[id]/thumbnails/route.ts', 'GET')
+const getVerify = await loadRoute('documents/[id]/verify/route.ts', 'GET')
 
 const pdfBytes = new TextEncoder().encode('%PDF-1.4\nstub\n')
 const origin = 'http://localhost:3000'
@@ -199,6 +200,18 @@ describe('GET /documents/{id}/thumbnails', () => {
   })
 })
 
+describe('GET /documents/{id}/verify', () => {
+  it('answers 404 without calling verify when no SHA-256 was recorded', async () => {
+    mocks.client.documents.get.mockResolvedValue({ ...descriptor, sha256: null })
+    const res = await getVerify(new Request(`${origin}/documents/doc_1/verify`), {
+      params: Promise.resolve({ id: 'doc_1' }),
+    })
+    expect(res.status).toBe(404)
+    expect(await res.json()).toMatchObject({ code: 'NOT_FOUND', status: 404 })
+    expect(mocks.client.documents.verify).not.toHaveBeenCalled()
+  })
+})
+
 // The demo explorer: the kit page, its manifest and the vendored kit's stamp.
 const app = resolve(here, '../../example-app')
 const publicDir = join(app, 'public')
@@ -225,11 +238,10 @@ interface Manifest {
 }
 
 const manifest = JSON.parse(readFileSync(join(publicDir, 'demo-manifest.json'), 'utf8')) as Manifest
-const pinned = (
-  JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')) as {
-    dependencies: Record<string, string>
-  }
-).dependencies
+// The SDK is a commit of sdk-node (sdk.pin), so its version is the installed package's.
+const sdk = JSON.parse(
+  readFileSync(resolve(here, '../../node_modules/@poli-page/sdk/package.json'), 'utf8'),
+) as { version: string }
 
 const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
@@ -256,10 +268,10 @@ describe('GET / (example-app/app/page.tsx)', () => {
 })
 
 describe('public/demo-manifest.json', () => {
-  it('names the framework and the package pinned in example-app/package.json', () => {
+  it('names the framework and the version of the installed SDK', () => {
     expect(manifest.framework).toBe('Next.js')
     expect(manifest.package).toBe('@poli-page/sdk')
-    expect(manifest.version).toBe(pinned[manifest.package]?.replace(/^[\^~]/, ''))
+    expect(manifest.version).toBe(sdk.version)
     expect(manifest.docs).toBe('https://poli-page.github.io/nextjs/')
   })
 
