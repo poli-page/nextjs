@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { existsSync, readdirSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { getSortedRoutes } from 'next/dist/shared/lib/router/utils/sorted-routes.js'
 import { readRepoFile as read, ROOT } from './repo-files.js'
 
@@ -11,6 +11,11 @@ const DOCS_PAGES = [
   'concepts/responses',
   'concepts/route-handlers',
   'getting-started/install',
+  'getting-started/quick-start',
+  'production/errors',
+  'production/observability',
+  'production/testing',
+  'reference/api',
 ].map((page) => `docs/src/content/docs/${page}.mdx`)
 
 /** GitHub cannot embed a file in README.md, so it links to them. */
@@ -73,3 +78,15 @@ it('the routes of example-app/snippets/ can live in one Next.js app', () => {
   expect(routes.length).toBeGreaterThan(0)
   expect(() => getSortedRoutes(routes)).not.toThrow()
 })
+
+// The snippet resolves the SDK from example-app/node_modules when that is installed, and src/ from
+// the root's. The handler knows a PoliPageError by its class, so both must get the same one.
+vi.mock('../../example-app/node_modules/@poli-page/sdk/dist/index.js', () =>
+  vi.importActual('@poli-page/sdk'),
+)
+
+// Runs the Testing page's example: its tests register here. A computed path, so that the root
+// typecheck, which runs before the package is built, does not follow it.
+await import(
+  /* @vite-ignore */ resolve(ROOT, 'example-app/snippets/app/invoices/[number]/route.test.ts')
+)

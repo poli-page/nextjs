@@ -3,6 +3,9 @@ title: Quick start
 description: Return a rendered PDF from a Next.js App Router route handler with createPoliPageRouteHandler.
 ---
 
+import { Code } from '@astrojs/starlight/components'
+import welcomeRoute from '@example-app/snippets/app/welcome/[name]/route.ts?raw'
+
 You render a document from a `route.ts` file: `createPoliPageRouteHandler` turns one async function into an App Router route handler export (`GET`, `POST` or any other method), hands it an SDK client, and answers the PDF with the right headers.
 
 ## Set the key
@@ -17,22 +20,9 @@ The `getting-started` project and its `welcome` template exist in every organiza
 
 ## Example
 
-```ts
-// app/invoices/[number]/route.ts
-import { createPoliPageRouteHandler } from '@poli-page/nextjs'
+<Code code={welcomeRoute} lang="ts" title="app/welcome/[name]/route.ts" />
 
-export const GET = createPoliPageRouteHandler<{ number: string }>(async ({ client, params }) => ({
-  kind: 'pdf',
-  bytes: await client.render.pdf({
-    project: 'billing',
-    template: 'invoice',
-    data: { invoiceNumber: params.number },
-  }),
-  filename: `invoice-${params.number}.pdf`,
-}))
-```
-
-`GET /invoices/INV-001` now returns the invoice PDF. If the render fails with a `PoliPageError`, the handler answers it as JSON instead of throwing.
+`GET /welcome/Ada` now returns the welcome PDF. If the render fails with a `PoliPageError`, the handler answers it as JSON instead of throwing.
 
 ## See also
 - [Route handlers](../../concepts/route-handlers/)
