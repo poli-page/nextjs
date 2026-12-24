@@ -56,7 +56,7 @@ npm can only attach a trusted publisher to a package that already exists, so the
 
 ## Each release
 
-Between releases, `main` installs `@poli-page/sdk` from the `sdk-node` commit that `sdk.pin` names, not from npm. A release cannot be cut that way: `scripts/check-release-versions.sh` refuses it, and the `publish` job installs without install scripts, which would leave the Git dependency unbuilt. In step 1, require the npm range in place of the commit and delete `sdk.pin` and `tests/unit/sdk-pin.test.ts`.
+Between releases, `main` installs `@poli-page/sdk` from the `sdk-node` commit that `sdk.pin` names, not from npm. A release cannot be cut that way: `scripts/check-release-versions.sh` refuses it, and the `publish` job installs without install scripts, which would leave the Git dependency unbuilt. In step 1, require the npm range in place of the commit, delete `sdk.pin` and `tests/unit/sdk-pin.test.ts`, and reword the texts that still name `sdk.pin` (`git grep -n 'sdk\.pin'` lists them), including the "Contract tests" section of `README.md`, which npm publishes.
 
 1. On a branch off `main`, set `version` in `package.json` (and the root entries of `package-lock.json` and the `..` entry of `example-app/package-lock.json`), move `[Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` with a fresh empty `## [Unreleased]` above it, and update the compare links at the bottom. Update the compatibility table in `README.md` when the minor or the supported Next.js/Node versions change.
 

@@ -9,7 +9,7 @@ import { PoliPageError } from '@poli-page/sdk'
 // handler a stub client, so the tests see what the routes hand to the SDK.
 const mocks = vi.hoisted(() => ({
   client: {
-    render: { pdf: vi.fn(), pdfStream: vi.fn(), document: vi.fn() },
+    render: { pdf: vi.fn(), pdfStream: vi.fn(), document: vi.fn(), preview: vi.fn() },
     documents: { thumbnails: vi.fn(), get: vi.fn(), verify: vi.fn() },
   },
   renderToFile: vi.fn(),
@@ -43,6 +43,7 @@ const getPdf = await loadRoute('render/pdf/route.ts', 'GET')
 const getStream = await loadRoute('render/stream/route.ts', 'GET')
 const postFile = await loadRoute('render/file/route.ts', 'POST')
 const postDocument = await loadRoute('documents/route.ts', 'POST')
+const getRenderPreview = await loadRoute('render/preview/route.ts', 'GET')
 const getDescriptor = await loadRoute('documents/[id]/descriptor/route.ts', 'GET')
 const getThumbnails = await loadRoute('documents/[id]/thumbnails/route.ts', 'GET')
 const getVerify = await loadRoute('documents/[id]/verify/route.ts', 'GET')
@@ -78,12 +79,13 @@ beforeEach(() => {
       }),
   )
   mocks.client.render.document.mockResolvedValue(descriptor)
+  mocks.client.render.preview.mockResolvedValue({ html: '<p>stub</p>' })
   mocks.client.documents.get.mockResolvedValue(descriptor)
   mocks.client.documents.thumbnails.mockResolvedValue([])
   mocks.renderToFile.mockResolvedValue(undefined)
 })
 
-/** The four routes that render `{ project, template, data: { name } }`. */
+/** The routes that render `{ project, template, data: { name } }`. */
 const renderRoutes: ReadonlyArray<{
   name: string
   method: string
@@ -113,6 +115,12 @@ const renderRoutes: ReadonlyArray<{
     method: 'POST',
     call: (q) => postDocument(new Request(`${origin}/documents${q}`, { method: 'POST' }), noParams),
     sdkInput: () => mocks.client.render.document.mock.calls[0]?.[0],
+  },
+  {
+    name: 'GET /render/preview',
+    method: 'GET',
+    call: (q) => getRenderPreview(new Request(`${origin}/render/preview${q}`), noParams),
+    sdkInput: () => mocks.client.render.preview.mock.calls[0]?.[0],
   },
 ]
 

@@ -315,6 +315,15 @@ function header(req: RecordedRequest, name: string): string | undefined {
   return Array.isArray(value) ? value.join(', ') : value
 }
 
+/** The body as JSON, or a note with the raw text when it is not JSON. */
+function jsonBody(req: RecordedRequest): unknown {
+  try {
+    return JSON.parse(req.body) as unknown
+  } catch {
+    return `not JSON: ${req.body}`
+  }
+}
+
 /**
  * The recorded requests in the shape of `expect.requests`, with the body only where the case
  * expects one. A field that breaks the expectation keeps the observed value, so the diff shows
@@ -343,7 +352,7 @@ function describeRequests(
       firstKey ??= key
       idempotencyKey = key === firstKey ? 'stable' : `changed: ${firstKey} then ${key}`
     }
-    const body = expected[i]?.json === undefined ? {} : { json: JSON.parse(req.body) as unknown }
+    const body = expected[i]?.json === undefined ? {} : { json: jsonBody(req) }
     return { method: req.method, path: req.path, auth, idempotencyKey, ...body }
   })
 }
