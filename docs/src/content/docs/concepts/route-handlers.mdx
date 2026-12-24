@@ -4,7 +4,7 @@ description: How createPoliPageRouteHandler wraps an async function into an App 
 ---
 
 import { Code } from '@astrojs/starlight/components'
-import edgeRoute from '@example-app/snippets/app/invoices/[id]/route.ts?raw'
+import edgeRoute from '@example-app/snippets/app/invoices/[number]/stream/route.ts?raw'
 
 `createPoliPageRouteHandler` is the integration's main entry point. You give it an async function, and it returns an App Router handler with the `(req, ctx)` signature Next.js calls: it reads the route params, builds the client, runs your function and turns its result into a `Response`.
 
@@ -44,7 +44,7 @@ Your own code in the handler has to be Edge-compatible as well.
 
 ## Routes of the example app
 
-The repo's [`example-app/`](https://github.com/poli-page/nextjs/tree/main/example-app) has one route for each demo call. The contract tests run these routes.
+The repo's [`example-app/`](https://github.com/poli-page/nextjs/tree/main/example-app) has one route for each demo call. The contract tests run the API contract's integration cases against this app.
 
 | Route | SDK call | Source |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ The repo's [`example-app/`](https://github.com/poli-page/nextjs/tree/main/exampl
 
 A streamed PDF on the Edge runtime:
 
-<Code code={edgeRoute} lang="ts" title="app/invoices/[id]/route.ts" />
+<Code code={edgeRoute} lang="ts" title="app/invoices/[number]/stream/route.ts" />
 
 ## See also
 - [Responses](../responses/)

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { getSortedRoutes } from 'next/dist/shared/lib/router/utils/sorted-routes.js'
 import { readRepoFile as read, ROOT } from './repo-files.js'
 
 /** The docs pages whose code comes from example-app/. */
@@ -49,15 +50,26 @@ it.each(DOCS_PAGES)('%s shows every file it imports', (page) => {
   expect(names.filter((name) => !source.includes(`<Code code={${name}} `))).toEqual([])
 })
 
+const SNIPPETS = readdirSync(join(ROOT, 'example-app/snippets'), {
+  recursive: true,
+  withFileTypes: true,
+})
+  .filter((entry) => entry.isFile())
+  .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)))
+
 it('every file of example-app/snippets/ is embedded or linked by a page', () => {
-  const snippets = readdirSync(join(ROOT, 'example-app/snippets'), {
-    recursive: true,
-    withFileTypes: true,
-  })
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)))
   const referenced = new Set(PAGES.flatMap(referencedFiles))
 
-  expect(snippets.length).toBeGreaterThan(0)
-  expect(snippets.filter((file) => !referenced.has(file))).toEqual([])
+  expect(SNIPPETS.length).toBeGreaterThan(0)
+  expect(SNIPPETS.filter((file) => !referenced.has(file))).toEqual([])
+})
+
+// These files are not routes of the example app, so its build does not see a clash between them.
+it('the routes of example-app/snippets/ can live in one Next.js app', () => {
+  const routes = SNIPPETS.filter((file) => file.endsWith('/route.ts')).map((file) =>
+    file.slice('example-app/snippets/app'.length, -'/route.ts'.length),
+  )
+
+  expect(routes.length).toBeGreaterThan(0)
+  expect(() => getSortedRoutes(routes)).not.toThrow()
 })
