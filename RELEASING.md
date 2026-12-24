@@ -56,6 +56,8 @@ npm can only attach a trusted publisher to a package that already exists, so the
 
 ## Each release
 
+Between releases, `main` installs `@poli-page/sdk` from the `sdk-node` commit that `sdk.pin` names, not from npm. A release cannot be cut that way: `scripts/check-release-versions.sh` refuses it, and the `publish` job installs without install scripts, which would leave the Git dependency unbuilt. In step 1, require the npm range in place of the commit and delete `sdk.pin` and `tests/unit/sdk-pin.test.ts`.
+
 1. On a branch off `main`, set `version` in `package.json` (and the root entries of `package-lock.json` and the `..` entry of `example-app/package-lock.json`), move `[Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` with a fresh empty `## [Unreleased]` above it, and update the compare links at the bottom. Update the compatibility table in `README.md` when the minor or the supported Next.js/Node versions change.
 
    For a new minor `X.Y`: require `@poli-page/sdk` `^X.Y.0` in `package.json` and `example-app/package.json` (and their lock files, and the requirement named in `README.md` and `example-app/README.md`), pin the API contract's `vX.Y.0` commit in `api-contract.pin`, and check them with `./scripts/check-release-versions.sh X.Y.0` (it needs network access to list the contract's tags).

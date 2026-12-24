@@ -4,6 +4,12 @@ All notable changes to `@poli-page/nextjs` are documented here. Format follows [
 
 ## [Unreleased]
 
+### Changed
+
+- `@poli-page/sdk` is installed from a commit of `sdk-node`'s main branch, named in `sdk.pin` (SDK 0.29.0), in place of the npm range `^0.19.0`. A release goes back to an npm range first.
+- Contract tests: CI runs the integration cases of the contract that SDK commit pins (v0.29.0-dev.6, was v0.22.0), and every one must pass: the skip list is gone, and a run without `POLI_CONTRACT` fails.
+- Example app: new routes `GET /render/preview`, `GET /me`, `GET /documents/{id}/proof` and `GET /documents/{id}/verify`.
+
 ## [0.17.0] - 2026-12-01
 
 Requires `@poli-page/sdk` 0.17 (`^0.17.0`, `>=0.17.0 <0.18.0`) and passes the Poli Page API contract v0.17.0. There is no 0.16: the package shares its major.minor with the Poli Page API and had nothing to ship for that minor.

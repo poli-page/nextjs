@@ -318,8 +318,7 @@ function header(req: RecordedRequest, name: string): string | undefined {
 /**
  * The recorded requests in the shape of `expect.requests`, with the body only where the case
  * expects one. A field that breaks the expectation keeps the observed value, so the diff shows
- * it. `stable` means the same lowercase UUID v4 on
- * every attempt of the one SDK call a case makes.
+ * it. `stable` means the same lowercase UUID v4 on every attempt of the one SDK call a case makes.
  */
 function describeRequests(
   recorded: readonly RecordedRequest[],
