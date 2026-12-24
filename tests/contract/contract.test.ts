@@ -39,8 +39,8 @@ import {
 import type { AddressInfo } from 'node:net'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
+import { ROOT } from '../unit/repo-files.js'
 
 // ---------------------------------------------------------------------------
 // Contract format 4 (README of poli-page/api-contract)
@@ -54,8 +54,6 @@ const TEST_API_KEY = 'pp_sandbox_0123456789abcdef0123456789abcdef'
 /** The slowest cases retry twice with the SDK's default backoff (at most 2.25 s in all). */
 const CASE_TIMEOUT_MS = 30_000
 
-const here = dirname(fileURLToPath(import.meta.url))
-const ROOT = resolve(here, '../..')
 const EXAMPLE_APP = resolve(ROOT, 'example-app')
 
 interface MockResponse {
