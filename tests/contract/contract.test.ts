@@ -16,14 +16,16 @@
  * The SDK under test is the `@poli-page/sdk` commit `sdk.pin` names, and `api-contract.pin` is
  * that commit's own contract pin.
  *
- * The example app's demo manifest is checked against the contract's `implDemo` by the contract
- * repo's `check-consumer.py` (Python 3.9+), downloaded at the commit `api-contract.pin` names.
+ * The contract repo's `check-consumer.py` (Python 3.9+), downloaded at the commit
+ * `api-contract.pin` names, checks the example app's demo manifest against the contract's
+ * `implDemo`, and that the README and the docs site name every one of those routes, with a
+ * CHANGELOG entry for a pin moved since the last release.
  *
  * Locally: build first (`npm run build`, then `npm ci && npm run build` in `example-app/`), then
  * `POLI_CONTRACT=/path/to/contract.json npm test`. A missing POLI_CONTRACT fails the run.
  */
 import { afterAll, beforeAll, describe, it, expect } from 'vitest'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import {
   createServer,
@@ -37,8 +39,8 @@ import {
 import type { AddressInfo } from 'node:net'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
+import { ROOT } from '../unit/repo-files.js'
 
 // ---------------------------------------------------------------------------
 // Contract format 4 (README of poli-page/api-contract)
@@ -52,8 +54,7 @@ const TEST_API_KEY = 'pp_sandbox_0123456789abcdef0123456789abcdef'
 /** The slowest cases retry twice with the SDK's default backoff (at most 2.25 s in all). */
 const CASE_TIMEOUT_MS = 30_000
 
-const here = dirname(fileURLToPath(import.meta.url))
-const EXAMPLE_APP = resolve(here, '../../example-app')
+const EXAMPLE_APP = resolve(ROOT, 'example-app')
 
 interface MockResponse {
   status: number
@@ -432,7 +433,7 @@ async function runCase(app: ExampleApp, c: ImplCase): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// The demo manifest
+// The contract repo's check-consumer.py
 // ---------------------------------------------------------------------------
 
 const DEMO_MANIFEST = resolve(EXAMPLE_APP, 'public/demo-manifest.json')
@@ -453,11 +454,25 @@ async function downloadText(url: string, retries = 3): Promise<string> {
 
 /** Downloads `check-consumer.py`, at the commit `api-contract.pin` names, into `dir`. */
 async function downloadCheckConsumer(dir: string): Promise<string> {
-  const [sha] = readFileSync(resolve(here, '../../api-contract.pin'), 'utf8').split(' ')
+  const [sha] = readFileSync(resolve(ROOT, 'api-contract.pin'), 'utf8').split(' ')
   const url = `https://raw.githubusercontent.com/poli-page/api-contract/${sha}/check-consumer.py`
   const script = join(dir, 'check-consumer.py')
   writeFileSync(script, await downloadText(url))
   return script
+}
+
+function git(...args: string[]): string {
+  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
+}
+
+/**
+ * `check-consumer.py docs` reads the release tags, and refuses a shallow clone. CI checks out one
+ * commit without them, so fetch that commit's history and the tags. `--force`: the checkout of a
+ * tag writes it as a lightweight one, and the fetch would refuse to replace it with the annotated one.
+ */
+function fetchReleaseHistory(): void {
+  if (git('rev-parse', '--is-shallow-repository') !== 'true') return
+  git('fetch', '--quiet', '--unshallow', '--tags', '--force', 'origin', git('rev-parse', 'HEAD'))
 }
 
 // ---------------------------------------------------------------------------
@@ -479,29 +494,37 @@ if (!contractPath) {
   const contract = loadContract(contractPath)
   const implCases = contract.cases.filter(isImplCase)
 
-  describe('the demo manifest', () => {
+  describe('check-consumer.py', () => {
     let dir = ''
     let script = ''
 
     beforeAll(async () => {
       dir = mkdtempSync(join(tmpdir(), 'check-consumer-'))
       script = await downloadCheckConsumer(dir)
+      fetchReleaseHistory()
     }, CASE_TIMEOUT_MS)
 
     afterAll(() => {
       rmSync(dir, { recursive: true, force: true })
     })
 
-    /** `check-consumer.py manifest` on one manifest, with the contract `POLI_CONTRACT` names. */
-    function checkManifest(file: string): { status: number | null; output: string } {
-      const run = spawnSync('python3', [script, 'manifest', file], { encoding: 'utf8' })
+    /** One run from the repo root, with the contract `POLI_CONTRACT` names unless `env` does. */
+    function checkConsumer(
+      args: string[],
+      env: Record<string, string> = {},
+    ): { status: number | null; output: string } {
+      const run = spawnSync('python3', [script, ...args], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        env: { ...process.env, ...env },
+      })
       // Python that cannot start sets `error` and no status or output.
       if (run.error) throw run.error
       return { status: run.status, output: `${run.stdout}${run.stderr}` }
     }
 
     it('makes exactly the demo calls of implDemo, plus renderToFile and the error one', () => {
-      expect(checkManifest(DEMO_MANIFEST)).toEqual({ status: 0, output: '' })
+      expect(checkConsumer(['manifest', DEMO_MANIFEST])).toEqual({ status: 0, output: '' })
     })
 
     it('fails on an extra demo route', () => {
@@ -510,9 +533,29 @@ if (!contractPath) {
       const file = join(dir, 'extra-route.json')
       writeFileSync(file, JSON.stringify(manifest))
 
-      expect(checkManifest(file)).toEqual({
+      expect(checkConsumer(['manifest', file])).toEqual({
         status: 1,
         output: `${file}: not in the contract: documents.get() GET /left/behind\n`,
+      })
+    })
+
+    it('has every demo route documented, and a moved pin in the CHANGELOG', () => {
+      expect(checkConsumer(['docs'])).toEqual({ status: 0, output: '' })
+    })
+
+    it('fails on an undocumented demo route', () => {
+      const extended = JSON.parse(readFileSync(contractPath, 'utf8')) as {
+        implDemo: Record<string, { method: string; path: string }>
+      }
+      extended.implDemo['left.behind'] = { method: 'GET', path: '/left/behind' }
+      const file = join(dir, 'extra-demo-route.json')
+      writeFileSync(file, JSON.stringify(extended))
+
+      expect(checkConsumer(['docs'], { POLI_CONTRACT: file })).toEqual({
+        status: 1,
+        output:
+          'README.md: GET /left/behind is not documented\n' +
+          'docs/src/content/docs: GET /left/behind is not documented\n',
       })
     })
   })

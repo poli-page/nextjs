@@ -58,6 +58,10 @@ These parameters are a demo convenience: they let anyone who can reach the app r
 
 `GET /documents/[id]/thumbnails` reads the optional `width` (64 to 1200, default 400) and `format` (`png`, `jpeg`, `webp`). An out-of-range value answers 400 with a JSON `{ code: 'VALIDATION_ERROR', message, status }` body.
 
+## Snippets
+
+`snippets/` holds the code the documentation site shows and the repository's README links to, laid out as in your own app. These files are not routes of this app: `npm run build` only type-checks them.
+
 ## CLI script (SDK demo step 3)
 
 ```bash

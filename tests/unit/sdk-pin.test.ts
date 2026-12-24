@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readRepoFile as read } from './repo-files.js'
 
 // sdk.pin names the commit of poli-page/sdk-node that the package and the example app install.
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const read = (path: string): string => readFileSync(resolve(root, path), 'utf8')
 const pin = (): string => read('sdk.pin').trim()
 
 describe('sdk.pin', () => {

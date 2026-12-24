@@ -65,20 +65,7 @@ Next.js has no per-app CLI smoke test; the example app's `npm run dev` plays tha
 
 ## Quick start
 
-```ts
-// app/welcome/[name]/route.ts
-import { createPoliPageRouteHandler } from '@poli-page/nextjs'
-
-export const GET = createPoliPageRouteHandler<{ name: string }>(async ({ client, params }) => ({
-  kind: 'pdf',
-  bytes: await client.render.pdf({
-    project: 'getting-started',
-    template: 'welcome',
-    data: { name: params.name },
-  }),
-  filename: `welcome-${params.name}.pdf`,
-}))
-```
+The route handler is one file: [`app/welcome/[name]/route.ts`](example-app/snippets/app/welcome/%5Bname%5D/route.ts).
 
 `GET /welcome/world` returns a PDF rendered from the public `getting-started/welcome` template. The factory sets `Cache-Control: no-store, private`, an RFC 5987 `Content-Disposition`, `X-Content-Type-Options: nosniff`, and maps any thrown `PoliPageError` to a typed JSON response.
 
@@ -94,15 +81,7 @@ You configure the client through environment variables or by passing options to 
 | `POLI_PAGE_MAX_RETRIES` | SDK default | Maximum retry attempts on retryable failures. |
 | `POLI_PAGE_RETRY_DELAY` | SDK default | Base delay between retries, in milliseconds. |
 
-```ts
-// lib/poli-page.ts
-import { createPoliPageClient } from '@poli-page/nextjs'
-
-export const poliPage = createPoliPageClient({
-  timeout: 30_000,
-  maxRetries: 3,
-})
-```
+To share one client that has options, build it once in a module: [`lib/poli-page.ts`](example-app/snippets/lib/poli-page.ts).
 
 The no-arg form (`createPoliPageClient()`) keeps the client built from the current environment configuration (the `POLI_PAGE_*` variables above) and builds a new one when it changes; passing options bypasses the memo.
 
@@ -152,33 +131,29 @@ A stream result (`{ kind: 'stream' }` or a bare `ReadableStream`, e.g. from `ren
 
 To handle the errors yourself, turn it off for a route with `handleErrors: false`: the `PoliPageError` is then rethrown, and Next.js answers it like any other error. `options.onError` runs first either way, and a `Response` it returns is used as the answer.
 
-```ts
-export const GET = createPoliPageRouteHandler(handler, { handleErrors: false })
-```
+See [a route with `handleErrors: false`](example-app/snippets/app/unhandled/route.ts).
 
-Or catch a specific error inside the handler:
-
-```ts
-// app/invoices/[id]/route.ts
-import { createPoliPageRouteHandler } from '@poli-page/nextjs'
-import { PoliPageError } from '@poli-page/sdk'
-
-export const GET = createPoliPageRouteHandler(async ({ client }) => {
-  try {
-    return await client.render.pdf({ project: 'billing', template: 'invoice', data: {} })
-  } catch (err) {
-    if (err instanceof PoliPageError && err.isRateLimitError()) {
-      return new Response('Slow down', { status: 429, headers: { 'Retry-After': '60' } })
-    }
-    throw err
-  }
-})
-```
-
+Or catch a specific error inside the handler, as [this route does for a rate limit](example-app/snippets/app/reports/%5Bid%5D/route.ts).
 
 ## Example app
 
-A Next 16 App Router demo lives in [`example-app/`](example-app/). It covers every SDK demo step (`render.pdf`, `render.pdfStream`, `render.document`, `documents.get` redirect, `documents.thumbnails`, `documents.preview`, `documents.delete`, `render.preview`, `documents.proof`, `documents.verify`, `auth.whoami`, plus a `GET /errors/not-found` route that answers `404 TEMPLATE_NOT_FOUND`) and includes an interactive dashboard at `/` and a standalone `npm run render-to-file` script.
+A Next 16 App Router demo lives in [`example-app/`](example-app/). It has one route for each demo call (below) and includes an interactive dashboard at `/` and a standalone `npm run render-to-file` script.
+
+| Route | SDK call | Source |
+| --- | --- | --- |
+| `GET /render/pdf` | `render.pdf` | [`route.ts`](example-app/app/render/pdf/route.ts) |
+| `GET /render/stream` | `render.pdfStream` | [`route.ts`](example-app/app/render/stream/route.ts) |
+| `GET /render/preview` | `render.preview` | [`route.ts`](example-app/app/render/preview/route.ts) |
+| `POST /render/file` | `renderToFile` | [`route.ts`](example-app/app/render/file/route.ts) |
+| `POST /documents` | `render.document` | [`route.ts`](example-app/app/documents/route.ts) |
+| `GET /documents/{id}` | `documents.get` | [`route.ts`](example-app/app/documents/%5Bid%5D/route.ts) |
+| `GET /documents/{id}/preview` | `documents.preview` | [`route.ts`](example-app/app/documents/%5Bid%5D/preview/route.ts) |
+| `GET /documents/{id}/thumbnails` | `documents.thumbnails` | [`route.ts`](example-app/app/documents/%5Bid%5D/thumbnails/route.ts) |
+| `GET /documents/{id}/proof` | `documents.proof` | [`route.ts`](example-app/app/documents/%5Bid%5D/proof/route.ts) |
+| `GET /documents/{id}/verify` | `documents.verify` | [`route.ts`](example-app/app/documents/%5Bid%5D/verify/route.ts) |
+| `DELETE /documents/{id}` | `documents.delete` | [`route.ts`](example-app/app/documents/%5Bid%5D/route.ts) |
+| `GET /me` | `auth.whoami` | [`route.ts`](example-app/app/me/route.ts) |
+| `GET /errors/not-found` | `render.pdf`, on a template that does not exist | [`route.ts`](example-app/app/errors/not-found/route.ts) |
 
 It depends on this repository's package (`file:..`), so build the package first:
 
@@ -219,7 +194,7 @@ Releases are cut by pushing a `vX.Y.Z` tag; see [RELEASING.md](RELEASING.md).
 
 ### Contract tests
 
-`tests/contract/contract.test.ts` runs the integration cases (`impl.*`) of the [Poli Page API contract](https://github.com/poli-page/api-contract) against the example app, served by a Next.js production server started from its build, with its SDK pointed at a local mock API. The package and the example app install `@poli-page/sdk` from the commit of [`sdk-node`](https://github.com/poli-page/sdk-node) that `sdk.pin` names, and `api-contract.pin` is that commit's own contract pin; CI runs the cases of that contract, and every one must pass. The same test file runs the contract repository's `check-consumer.py manifest` on the example app's `public/demo-manifest.json`, which must list exactly the contract's demo routes (`implDemo`), plus `POST /render/file` and `GET /errors/not-found`; the script is downloaded at the pinned commit and needs Python 3.9 or later. Locally, build the package and the example app, then point `POLI_CONTRACT` at the `contract.json` of that commit (without it, the run fails):
+`tests/contract/contract.test.ts` runs the integration cases (`impl.*`) of the [Poli Page API contract](https://github.com/poli-page/api-contract) against the example app, served by a Next.js production server started from its build, with its SDK pointed at a local mock API. The package and the example app install `@poli-page/sdk` from the commit of [`sdk-node`](https://github.com/poli-page/sdk-node) that `sdk.pin` names, and `api-contract.pin` is that commit's own contract pin; CI runs the cases of that contract, and every one must pass. The same test file runs the contract repository's `check-consumer.py manifest` on the example app's `public/demo-manifest.json`, which must list exactly the contract's demo routes (`implDemo`), plus `POST /render/file` and `GET /errors/not-found`. It also runs `check-consumer.py docs`: this README and the documentation site must each name every `implDemo` route, and an `api-contract.pin` moved since the last release needs a `CHANGELOG.md` entry under "Unreleased", or under a version not tagged yet, as on a release branch. That check reads the release tags, so in a shallow clone, such as CI's, the test first fetches the history. The script is downloaded at the pinned commit and needs Python 3.9 or later. Locally, build the package and the example app, then point `POLI_CONTRACT` at the `contract.json` of that commit (without it, the run fails):
 
 ```bash
 npm run build && (cd example-app && npm ci && npm run build)
