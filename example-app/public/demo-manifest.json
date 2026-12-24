@@ -33,6 +33,30 @@
       "code": "stream: await client.render.pdfStream(demoRenderInput(req)),"
     },
     {
+      "id": "render-preview",
+      "group": "Render",
+      "label": "Preview the HTML",
+      "call": "render.preview()",
+      "method": "GET",
+      "route": "/render/preview",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "const result = await client.render.preview(demoRenderInput(req))\nreturn { kind: 'preview' as const, html: result.html }"
+    },
+    {
+      "id": "auth-whoami",
+      "group": "Render",
+      "label": "Who am I",
+      "call": "auth.whoami()",
+      "method": "GET",
+      "route": "/me",
+      "fields": [],
+      "code": "const { auth, key, org } = await client.auth.whoami()\nreturn Response.json({ auth, key, org })"
+    },
+    {
       "id": "render-file",
       "group": "Render",
       "label": "Render to a file",
@@ -67,9 +91,9 @@
       "label": "Get a document",
       "call": "documents.get()",
       "method": "GET",
-      "route": "/documents/{id}/descriptor",
+      "route": "/documents/{id}",
       "fields": [],
-      "code": "const descriptor = await client.documents.get(params.id)\nreturn Response.json(descriptor)",
+      "code": "const descriptor = await client.documents.get(params.id)\nconst accept = req.headers.get('accept')\nreturn accept === null || accept.includes('text/html')\n  ? { kind: 'redirect' as const, url: descriptor.presignedPdfUrl }\n  : Response.json(descriptor, {\n      headers: { 'Cache-Control': 'no-store, private', Vary: 'Accept' },\n    })",
       "needsDocument": true
     },
     {
@@ -95,6 +119,28 @@
         "format"
       ],
       "code": "const result = await client.documents.thumbnails(params.id, parsed.options)",
+      "needsDocument": true
+    },
+    {
+      "id": "documents-proof",
+      "group": "Documents",
+      "label": "Get the proof",
+      "call": "documents.proof()",
+      "method": "GET",
+      "route": "/documents/{id}/proof",
+      "fields": [],
+      "code": "Response.json(await client.documents.proof(params.id))",
+      "needsDocument": true
+    },
+    {
+      "id": "documents-verify",
+      "group": "Documents",
+      "label": "Verify the PDF hash",
+      "call": "documents.verify()",
+      "method": "GET",
+      "route": "/documents/{id}/verify",
+      "fields": [],
+      "code": "const { sha256 } = await client.documents.get(params.id)\nif (sha256 === null) {\n  return Response.json(\n    { code: 'NOT_FOUND', message: 'No SHA-256 was recorded for this document', status: 404 },\n    { status: 404 },\n  )\n}\nreturn Response.json(await client.documents.verify(sha256))",
       "needsDocument": true
     },
     {

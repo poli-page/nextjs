@@ -16,11 +16,15 @@
  * The SDK under test is the `@poli-page/sdk` commit `sdk.pin` names, and `api-contract.pin` is
  * that commit's own contract pin.
  *
+ * The example app's demo manifest is checked against the contract's `implDemo` by the contract
+ * repo's `check-consumer.py` (Python 3.9+), downloaded at the commit `api-contract.pin` names.
+ *
  * Locally: build first (`npm run build`, then `npm ci && npm run build` in `example-app/`), then
  * `POLI_CONTRACT=/path/to/contract.json npm test`. A missing POLI_CONTRACT fails the run.
  */
 import { afterAll, beforeAll, describe, it, expect } from 'vitest'
-import { existsSync, readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import {
   createServer,
   request as httpRequest,
@@ -32,7 +36,8 @@ import {
 } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { createRequire } from 'node:module'
-import { dirname, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // ---------------------------------------------------------------------------
@@ -427,6 +432,35 @@ async function runCase(app: ExampleApp, c: ImplCase): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// The demo manifest
+// ---------------------------------------------------------------------------
+
+const DEMO_MANIFEST = resolve(EXAMPLE_APP, 'public/demo-manifest.json')
+
+/** The body at `url`; a network error or a 5xx is retried, like the workflows' `curl --retry 3`. */
+async function downloadText(url: string, retries = 3): Promise<string> {
+  try {
+    const res = await fetch(url)
+    if (res.ok) return await res.text()
+    if (res.status < 500) retries = 0
+    throw new Error(`${url} answered ${res.status}`)
+  } catch (error) {
+    if (retries === 0) throw error
+    await new Promise((done) => setTimeout(done, 1000))
+    return downloadText(url, retries - 1)
+  }
+}
+
+/** Downloads `check-consumer.py`, at the commit `api-contract.pin` names, into `dir`. */
+async function downloadCheckConsumer(dir: string): Promise<string> {
+  const [sha] = readFileSync(resolve(here, '../../api-contract.pin'), 'utf8').split(' ')
+  const url = `https://raw.githubusercontent.com/poli-page/api-contract/${sha}/check-consumer.py`
+  const script = join(dir, 'check-consumer.py')
+  writeFileSync(script, await downloadText(url))
+  return script
+}
+
+// ---------------------------------------------------------------------------
 // Suite
 // ---------------------------------------------------------------------------
 
@@ -444,6 +478,44 @@ if (!contractPath) {
 } else {
   const contract = loadContract(contractPath)
   const implCases = contract.cases.filter(isImplCase)
+
+  describe('the demo manifest', () => {
+    let dir = ''
+    let script = ''
+
+    beforeAll(async () => {
+      dir = mkdtempSync(join(tmpdir(), 'check-consumer-'))
+      script = await downloadCheckConsumer(dir)
+    }, CASE_TIMEOUT_MS)
+
+    afterAll(() => {
+      rmSync(dir, { recursive: true, force: true })
+    })
+
+    /** `check-consumer.py manifest` on one manifest, with the contract `POLI_CONTRACT` names. */
+    function checkManifest(file: string): { status: number | null; output: string } {
+      const run = spawnSync('python3', [script, 'manifest', file], { encoding: 'utf8' })
+      // Python that cannot start sets `error` and no status or output.
+      if (run.error) throw run.error
+      return { status: run.status, output: `${run.stdout}${run.stderr}` }
+    }
+
+    it('makes exactly the demo calls of implDemo, plus renderToFile and the error one', () => {
+      expect(checkManifest(DEMO_MANIFEST)).toEqual({ status: 0, output: '' })
+    })
+
+    it('fails on an extra demo route', () => {
+      const manifest = JSON.parse(readFileSync(DEMO_MANIFEST, 'utf8')) as { calls: unknown[] }
+      manifest.calls.push({ call: 'documents.get()', method: 'GET', route: '/left/behind' })
+      const file = join(dir, 'extra-route.json')
+      writeFileSync(file, JSON.stringify(manifest))
+
+      expect(checkManifest(file)).toEqual({
+        status: 1,
+        output: `${file}: not in the contract: documents.get() GET /left/behind\n`,
+      })
+    })
+  })
 
   describe('API contract', () => {
     let app: ExampleApp | undefined

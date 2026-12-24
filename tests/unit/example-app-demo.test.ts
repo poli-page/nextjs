@@ -44,7 +44,7 @@ const getStream = await loadRoute('render/stream/route.ts', 'GET')
 const postFile = await loadRoute('render/file/route.ts', 'POST')
 const postDocument = await loadRoute('documents/route.ts', 'POST')
 const getRenderPreview = await loadRoute('render/preview/route.ts', 'GET')
-const getDescriptor = await loadRoute('documents/[id]/descriptor/route.ts', 'GET')
+const getDocument = await loadRoute('documents/[id]/route.ts', 'GET')
 const getThumbnails = await loadRoute('documents/[id]/thumbnails/route.ts', 'GET')
 const getVerify = await loadRoute('documents/[id]/verify/route.ts', 'GET')
 
@@ -154,23 +154,41 @@ describe('GET /render/pdf errors', () => {
   })
 })
 
-// The explorer kit reads the stored document's id from the JSON field `id` of POST /documents,
-// and runs every call with fetch(), which cannot read a 302 to a presigned URL on another origin.
+// The explorer kit reads the stored document's id from the JSON field `id` of POST /documents.
 describe('the routes the explorer kit reads', () => {
   it('POST /documents answers the descriptor with a string `id` (the kit unlocks the other calls on it)', async () => {
     const res = await postDocument(new Request(`${origin}/documents`, { method: 'POST' }), noParams)
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ ...descriptor, id: 'doc_1' })
   })
+})
 
-  it('GET /documents/{id}/descriptor answers documents.get() as JSON, not a redirect', async () => {
-    const res = await getDescriptor(new Request(`${origin}/documents/doc_1/descriptor`), {
+// One route for the two callers: the explorer's fetch() sends `Accept: */*` and cannot follow a
+// redirect to a presigned URL on another origin; a browser navigation asks for text/html.
+describe('GET /documents/{id}', () => {
+  const call = (headers: Record<string, string>): Promise<Response> =>
+    getDocument(new Request(`${origin}/documents/doc_1`, { headers }), {
       params: Promise.resolve({ id: 'doc_1' }),
     })
+
+  it('answers the explorer the descriptor of documents.get() as JSON', async () => {
+    const res = await call({ accept: '*/*' })
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toContain('application/json')
+    // Two representations on one URL, and this one carries the presigned URL.
+    expect(res.headers.get('cache-control')).toBe('no-store, private')
+    expect(res.headers.get('vary')).toBe('Accept')
     expect(mocks.client.documents.get).toHaveBeenCalledWith('doc_1')
     expect(await res.json()).toEqual(descriptor)
+  })
+
+  it.each<[string, Record<string, string>]>([
+    ['a browser navigation', { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }],
+    ['a client that sends no Accept header', {}],
+  ])('redirects %s to the presigned URL', async (_label, headers) => {
+    const res = await call(headers)
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe(descriptor.presignedPdfUrl)
   })
 })
 
@@ -287,11 +305,15 @@ describe('public/demo-manifest.json', () => {
     expect(manifest.calls.map((c) => `${c.method} ${c.route}`)).toEqual([
       'GET /render/pdf',
       'GET /render/stream',
+      'GET /render/preview',
+      'GET /me',
       'POST /render/file',
       'POST /documents',
-      'GET /documents/{id}/descriptor',
+      'GET /documents/{id}',
       'GET /documents/{id}/preview',
       'GET /documents/{id}/thumbnails',
+      'GET /documents/{id}/proof',
+      'GET /documents/{id}/verify',
       'DELETE /documents/{id}',
       'GET /errors/not-found',
     ])
@@ -316,6 +338,8 @@ describe('public/demo-manifest.json', () => {
       'documents-get',
       'documents-preview',
       'documents-thumbnails',
+      'documents-proof',
+      'documents-verify',
       'documents-delete',
     ])
   })
