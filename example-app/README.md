@@ -38,8 +38,7 @@ npm run dev               # → http://localhost:3000
 | `GET /render/pdf` | 1. `render.pdf` | `application/pdf`, inline disposition |
 | `GET /render/stream` | 2. `render.pdfStream` | streamed `application/pdf` |
 | `POST /documents` | 4. `render.document` | `DocumentDescriptor` JSON, plus `id` (a copy of `documentId`, which the explorer reads) |
-| `GET /documents/[id]` | 5. `documents.get` | 302 → presigned S3 URL |
-| `GET /documents/[id]/descriptor` | 5. `documents.get` (read by the explorer, which cannot follow the redirect above) | `DocumentDescriptor` JSON |
+| `GET /documents/[id]` | 5. `documents.get` | 302 → presigned S3 URL for a browser navigation or a request with no `Accept` header; `DocumentDescriptor` JSON for an `Accept` header without `text/html`, such as the `*/*` of the explorer's `fetch()` (which cannot follow that redirect) and of `curl` |
 | `GET /documents/[id]/thumbnails` | 6. `documents.thumbnails` | `Thumbnail[]` JSON |
 | `GET /documents/[id]/preview` | 7. `documents.preview` | stored doc's HTML preview |
 | `DELETE /documents/[id]` | 8. `documents.delete` | 204 |
