@@ -437,14 +437,26 @@ async function runCase(app: ExampleApp, c: ImplCase): Promise<void> {
 
 const DEMO_MANIFEST = resolve(EXAMPLE_APP, 'public/demo-manifest.json')
 
+/** The body at `url`; a network error or a 5xx is retried, like the workflows' `curl --retry 3`. */
+async function downloadText(url: string, retries = 3): Promise<string> {
+  try {
+    const res = await fetch(url)
+    if (res.ok) return await res.text()
+    if (res.status < 500) retries = 0
+    throw new Error(`${url} answered ${res.status}`)
+  } catch (error) {
+    if (retries === 0) throw error
+    await new Promise((done) => setTimeout(done, 1000))
+    return downloadText(url, retries - 1)
+  }
+}
+
 /** Downloads `check-consumer.py`, at the commit `api-contract.pin` names, into `dir`. */
 async function downloadCheckConsumer(dir: string): Promise<string> {
   const [sha] = readFileSync(resolve(here, '../../api-contract.pin'), 'utf8').split(' ')
   const url = `https://raw.githubusercontent.com/poli-page/api-contract/${sha}/check-consumer.py`
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`${url} answered ${res.status}`)
   const script = join(dir, 'check-consumer.py')
-  writeFileSync(script, await res.text())
+  writeFileSync(script, await downloadText(url))
   return script
 }
 
@@ -483,6 +495,8 @@ if (!contractPath) {
     /** `check-consumer.py manifest` on one manifest, with the contract `POLI_CONTRACT` names. */
     function checkManifest(file: string): { status: number | null; output: string } {
       const run = spawnSync('python3', [script, 'manifest', file], { encoding: 'utf8' })
+      // Python that cannot start sets `error` and no status or output.
+      if (run.error) throw run.error
       return { status: run.status, output: `${run.stdout}${run.stderr}` }
     }
 

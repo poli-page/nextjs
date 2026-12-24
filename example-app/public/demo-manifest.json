@@ -93,7 +93,7 @@
       "method": "GET",
       "route": "/documents/{id}",
       "fields": [],
-      "code": "const descriptor = await client.documents.get(params.id)\nconst accept = req.headers.get('accept')\nreturn accept === null || accept.includes('text/html')\n  ? { kind: 'redirect' as const, url: descriptor.presignedPdfUrl }\n  : Response.json(descriptor)",
+      "code": "const descriptor = await client.documents.get(params.id)\nconst accept = req.headers.get('accept')\nreturn accept === null || accept.includes('text/html')\n  ? { kind: 'redirect' as const, url: descriptor.presignedPdfUrl }\n  : Response.json(descriptor, {\n      headers: { 'Cache-Control': 'no-store, private', Vary: 'Accept' },\n    })",
       "needsDocument": true
     },
     {

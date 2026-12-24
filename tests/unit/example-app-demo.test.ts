@@ -175,6 +175,9 @@ describe('GET /documents/{id}', () => {
     const res = await call({ accept: '*/*' })
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toContain('application/json')
+    // Two representations on one URL, and this one carries the presigned URL.
+    expect(res.headers.get('cache-control')).toBe('no-store, private')
+    expect(res.headers.get('vary')).toBe('Accept')
     expect(mocks.client.documents.get).toHaveBeenCalledWith('doc_1')
     expect(await res.json()).toEqual(descriptor)
   })

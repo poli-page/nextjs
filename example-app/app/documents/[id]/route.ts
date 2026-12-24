@@ -8,7 +8,9 @@ export const GET = createPoliPageRouteHandler<{ id: string }>(async ({ client, r
   const accept = req.headers.get('accept')
   return accept === null || accept.includes('text/html')
     ? { kind: 'redirect' as const, url: descriptor.presignedPdfUrl }
-    : Response.json(descriptor)
+    : Response.json(descriptor, {
+        headers: { 'Cache-Control': 'no-store, private', Vary: 'Accept' },
+      })
 })
 
 export const DELETE = createPoliPageRouteHandler<{ id: string }>(async ({ client, params }) => {
