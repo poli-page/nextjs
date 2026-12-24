@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { it, expect, vi } from 'vitest'
 import { existsSync, readdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { getSortedRoutes } from 'next/dist/shared/lib/router/utils/sorted-routes.js'
@@ -21,6 +21,14 @@ const DOCS_PAGES = [
 /** GitHub cannot embed a file in README.md, so it links to them. */
 const PAGES = ['README.md', ...DOCS_PAGES]
 
+/** Every page of the docs site, so that a page added later cannot have inline code either. */
+const SITE_PAGES = readdirSync(join(ROOT, 'docs/src/content/docs'), {
+  recursive: true,
+  withFileTypes: true,
+})
+  .filter((entry) => /\.mdx?$/.test(entry.name))
+  .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)))
+
 /** Fences that are not framework code: shell commands, env files and JSON answers. */
 const OTHER_LANGUAGES = ['bash', 'json']
 
@@ -33,18 +41,16 @@ function referencedFiles(page: string): string[] {
   )
 }
 
-describe.each(PAGES)('%s', (page) => {
-  it('has no inline framework-language fence', () => {
-    const fences = read(page).matchAll(/^[ \t]*```(.*)\n[\s\S]*?^[ \t]*```[ \t]*$/gm)
-    const languages = [...fences].map((match) => (match[1] as string).trim())
-    expect(languages.filter((language) => !OTHER_LANGUAGES.includes(language))).toEqual([])
-  })
+it.each(['README.md', ...SITE_PAGES])('%s has no inline framework-language fence', (page) => {
+  const fences = read(page).matchAll(/^[ \t]*```(.*)\n[\s\S]*?^[ \t]*```[ \t]*$/gm)
+  const languages = [...fences].map((match) => (match[1] as string).trim())
+  expect(languages.filter((language) => !OTHER_LANGUAGES.includes(language))).toEqual([])
+})
 
-  it('takes its code from files that exist in example-app/', () => {
-    const files = referencedFiles(page)
-    expect(files.length).toBeGreaterThan(0)
-    expect(files.filter((file) => !existsSync(join(ROOT, file)))).toEqual([])
-  })
+it.each(PAGES)('%s takes its code from files that exist in example-app/', (page) => {
+  const files = referencedFiles(page)
+  expect(files.length).toBeGreaterThan(0)
+  expect(files.filter((file) => !existsSync(join(ROOT, file)))).toEqual([])
 })
 
 // The docs site is not built by the pull request's CI, so an unshown import would go unseen.
