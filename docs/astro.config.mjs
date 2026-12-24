@@ -20,6 +20,9 @@ import {
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 
+// Pages embed their code from the example app's files: `@example-app/…?raw`.
+const exampleAppRoot = fileURLToPath(new URL('../example-app', import.meta.url));
+
 // The site has no home page (`/` redirects to the Install page, below), but the
 // preset's integration profile lists `index.mdx` as a required page. The preset is
 // vendored and never edited here, so the requirement is dropped from this site's
@@ -45,7 +48,7 @@ export default defineConfig({
   redirects: { '/': '/nextjs/getting-started/install/' },
   vite: {
     resolve: {
-      alias: { '@preset': presetRoot },
+      alias: { '@preset': presetRoot, '@example-app': exampleAppRoot },
     },
   },
   markdown: {

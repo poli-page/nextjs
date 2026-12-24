@@ -3,6 +3,9 @@ title: Configuration
 description: The POLI_PAGE_* environment variables and the options createPoliPageClient reads, and how the memoised client treats them.
 ---
 
+import { Code } from '@astrojs/starlight/components'
+import sharedClient from '@example-app/snippets/lib/poli-page.ts?raw'
+
 You configure the client through environment variables, through options passed to `createPoliPageClient`, or both. Explicit options always win over the environment.
 
 ## Environment variables
@@ -40,15 +43,7 @@ Passing options bypasses the memo: every call with options builds a new client. 
 
 ## Example
 
-```ts
-// lib/poli-page.ts
-import { createPoliPageClient } from '@poli-page/nextjs'
-
-export const poliPage = createPoliPageClient({
-  timeout: 30_000,
-  maxRetries: 3,
-})
-```
+<Code code={sharedClient} lang="ts" title="lib/poli-page.ts" />
 
 ## See also
 - [Client access](../client-access/)

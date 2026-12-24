@@ -3,6 +3,9 @@ title: Install
 description: Install @poli-page/nextjs and @poli-page/sdk, and set your API key for a Next.js App Router app.
 ---
 
+import { Code } from '@astrojs/starlight/components'
+import welcomeRoute from '@example-app/snippets/app/welcome/[name]/route.ts?raw'
+
 The Next.js integration ships as `@poli-page/nextjs` on npm. It wraps the Node.js SDK, `@poli-page/sdk`, with a memoised client factory, a route handler factory and response helpers for the App Router. There is nothing to register: you install the packages, set the key and import what you need in a `route.ts`.
 
 ## Requirements
@@ -46,20 +49,7 @@ Next.js has no per-app smoke-test command. Start your app with `next dev` and op
 
 ## Example
 
-```ts
-// app/welcome/[name]/route.ts
-import { createPoliPageRouteHandler } from '@poli-page/nextjs'
-
-export const GET = createPoliPageRouteHandler<{ name: string }>(async ({ client, params }) => ({
-  kind: 'pdf',
-  bytes: await client.render.pdf({
-    project: 'getting-started',
-    template: 'welcome',
-    data: { name: params.name },
-  }),
-  filename: `welcome-${params.name}.pdf`,
-}))
-```
+<Code code={welcomeRoute} lang="ts" title="app/welcome/[name]/route.ts" />
 
 ## See also
 - [Quick start](../quick-start/)

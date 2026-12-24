@@ -1,0 +1,63 @@
+import { describe, it, expect } from 'vitest'
+import { existsSync, readdirSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { readRepoFile as read, ROOT } from './repo-files.js'
+
+/** The docs pages whose code comes from example-app/. */
+const DOCS_PAGES = [
+  'concepts/client-access',
+  'concepts/configuration',
+  'concepts/responses',
+  'concepts/route-handlers',
+  'getting-started/install',
+].map((page) => `docs/src/content/docs/${page}.mdx`)
+
+/** GitHub cannot embed a file in README.md, so it links to them. */
+const PAGES = ['README.md', ...DOCS_PAGES]
+
+/** Fences that are not framework code: shell commands, env files and JSON answers. */
+const OTHER_LANGUAGES = ['bash', 'json']
+
+/** The example-app files a page embeds (`?raw` import) or links to. */
+function referencedFiles(page: string): string[] {
+  const reference =
+    /(?:'@example-app\/|\]\((?:https:\/\/github\.com\/poli-page\/nextjs\/blob\/main\/)?example-app\/)([^'?#)]+)/g
+  return [...read(page).matchAll(reference)].map((match) =>
+    join('example-app', decodeURIComponent(match[1] as string)),
+  )
+}
+
+describe.each(PAGES)('%s', (page) => {
+  it('has no inline framework-language fence', () => {
+    const fences = read(page).matchAll(/^[ \t]*```(.*)\n[\s\S]*?^[ \t]*```[ \t]*$/gm)
+    const languages = [...fences].map((match) => (match[1] as string).trim())
+    expect(languages.filter((language) => !OTHER_LANGUAGES.includes(language))).toEqual([])
+  })
+
+  it('takes its code from files that exist in example-app/', () => {
+    const files = referencedFiles(page)
+    expect(files.length).toBeGreaterThan(0)
+    expect(files.filter((file) => !existsSync(join(ROOT, file)))).toEqual([])
+  })
+})
+
+// The docs site is not built by the pull request's CI, so an unshown import would go unseen.
+it.each(DOCS_PAGES)('%s shows every file it imports', (page) => {
+  const source = read(page)
+  const names = [...source.matchAll(/^import (\w+) from '@example-app\//gm)].map((m) => m[1])
+  expect(names.length).toBeGreaterThan(0)
+  expect(names.filter((name) => !source.includes(`<Code code={${name}} `))).toEqual([])
+})
+
+it('every file of example-app/snippets/ is embedded or linked by a page', () => {
+  const snippets = readdirSync(join(ROOT, 'example-app/snippets'), {
+    recursive: true,
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)))
+  const referenced = new Set(PAGES.flatMap(referencedFiles))
+
+  expect(snippets.length).toBeGreaterThan(0)
+  expect(snippets.filter((file) => !referenced.has(file))).toEqual([])
+})

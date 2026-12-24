@@ -3,6 +3,9 @@ title: Route handlers
 description: How createPoliPageRouteHandler wraps an async function into an App Router route handler (GET, POST...), what it may return and where it runs.
 ---
 
+import { Code } from '@astrojs/starlight/components'
+import edgeRoute from '@example-app/snippets/app/invoices/[id]/route.ts?raw'
+
 `createPoliPageRouteHandler` is the integration's main entry point. You give it an async function, and it returns an App Router handler with the `(req, ctx)` signature Next.js calls: it reads the route params, builds the client, runs your function and turns its result into a `Response`.
 
 ## The context
@@ -35,33 +38,35 @@ A `PoliPageError` thrown by your function is answered as JSON by default. The `o
 
 ## Edge runtime
 
-Everything in the package uses Web-standard APIs only (`fetch`, `Request`, `Response`, `ReadableStream`, `TextEncoder`), with no `node:*` import and no `Buffer`. The same handler runs on Node and on the Edge runtime. To opt a route in, export the segment config:
-
-```ts
-export const runtime = 'edge'
-```
+Everything in the package uses Web-standard APIs only (`fetch`, `Request`, `Response`, `ReadableStream`, `TextEncoder`), with no `node:*` import and no `Buffer`. The same handler runs on Node and on the Edge runtime. To opt a route in, export the segment config `export const runtime = 'edge'`, as the [example](#example) does.
 
 Your own code in the handler has to be Edge-compatible as well.
 
+## Routes of the example app
+
+The repo's [`example-app/`](https://github.com/poli-page/nextjs/tree/main/example-app) has one route for each demo call. The contract tests run these routes.
+
+| Route | SDK call | Source |
+| --- | --- | --- |
+| `GET /render/pdf` | `render.pdf` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/render/pdf/route.ts) |
+| `GET /render/stream` | `render.pdfStream` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/render/stream/route.ts) |
+| `GET /render/preview` | `render.preview` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/render/preview/route.ts) |
+| `POST /render/file` | `renderToFile` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/render/file/route.ts) |
+| `POST /documents` | `render.document` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/documents/route.ts) |
+| `GET /documents/{id}` | `documents.get` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/documents/%5Bid%5D/route.ts) |
+| `GET /documents/{id}/preview` | `documents.preview` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/documents/%5Bid%5D/preview/route.ts) |
+| `GET /documents/{id}/thumbnails` | `documents.thumbnails` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/documents/%5Bid%5D/thumbnails/route.ts) |
+| `GET /documents/{id}/proof` | `documents.proof` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/documents/%5Bid%5D/proof/route.ts) |
+| `GET /documents/{id}/verify` | `documents.verify` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/documents/%5Bid%5D/verify/route.ts) |
+| `DELETE /documents/{id}` | `documents.delete` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/documents/%5Bid%5D/route.ts) |
+| `GET /me` | `auth.whoami` | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/me/route.ts) |
+| `GET /errors/not-found` | `render.pdf`, on a template that does not exist | [`route.ts`](https://github.com/poli-page/nextjs/blob/main/example-app/app/errors/not-found/route.ts) |
+
 ## Example
 
-```ts
-// app/invoices/[id]/route.ts
-import { createPoliPageRouteHandler } from '@poli-page/nextjs'
+A streamed PDF on the Edge runtime:
 
-export const runtime = 'edge'
-
-export const GET = createPoliPageRouteHandler<{ id: string }>(async ({ client, params }) => ({
-  kind: 'stream',
-  stream: await client.render.pdfStream({
-    project: 'billing',
-    template: 'invoice',
-    data: { invoiceNumber: params.id },
-  }),
-  filename: `invoice-${params.id}.pdf`,
-  inline: true,
-}))
-```
+<Code code={edgeRoute} lang="ts" title="app/invoices/[id]/route.ts" />
 
 ## See also
 - [Responses](../responses/)

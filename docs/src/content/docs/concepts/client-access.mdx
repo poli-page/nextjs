@@ -3,6 +3,11 @@ title: Client access
 description: Reach the Poli Page SDK client from route handlers, server actions and Server Components with the memoised factory or a shared instance.
 ---
 
+import { Code } from '@astrojs/starlight/components'
+import sharedClient from '@example-app/snippets/lib/poli-page.ts?raw'
+import invoiceRoute from '@example-app/snippets/app/invoices/[number]/route.ts?raw'
+import serverAction from '@example-app/snippets/app/actions.ts?raw'
+
 The integration has no module or provider to inject. You reach the SDK client in one of three ways, and all three give you the SDK's own `PoliPage` object.
 
 ## In a route handler
@@ -19,47 +24,17 @@ When you need options, such as timeouts or callbacks, build the client once in a
 
 ## Example
 
-```ts
-// lib/poli-page.ts
-import { createPoliPageClient } from '@poli-page/nextjs'
+A shared instance, in its own module:
 
-export const poliPage = createPoliPageClient({ timeout: 30_000 })
-```
+<Code code={sharedClient} lang="ts" title="lib/poli-page.ts" />
 
-```ts
-// app/invoices/[number]/route.ts: a shared instance in one route
-import { createPoliPageRouteHandler } from '@poli-page/nextjs'
-import { poliPage } from '@/lib/poli-page'
+That instance in one route:
 
-export const GET = createPoliPageRouteHandler<{ number: string }>(
-  async ({ client, params }) => ({
-    kind: 'pdf',
-    bytes: await client.render.pdf({
-      project: 'billing',
-      template: 'invoice',
-      data: { invoiceNumber: params.number },
-    }),
-  }),
-  { client: poliPage },
-)
-```
+<Code code={invoiceRoute} lang="ts" title="app/invoices/[number]/route.ts" />
 
-```ts
-// app/actions.ts: the memoised client in a server action
-'use server'
+The memoised client in a server action:
 
-import { createPoliPageClient } from '@poli-page/nextjs'
-
-export async function storeInvoice(invoiceNumber: string) {
-  const client = createPoliPageClient()
-  const doc = await client.render.document({
-    project: 'billing',
-    template: 'invoice',
-    data: { invoiceNumber },
-  })
-  return doc.documentId
-}
-```
+<Code code={serverAction} lang="ts" title="app/actions.ts" />
 
 ## See also
 - [Configuration](../configuration/)

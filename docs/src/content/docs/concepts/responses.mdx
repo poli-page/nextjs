@@ -3,6 +3,9 @@ title: Responses
 description: The pdfResponse, previewResponse and documentRedirectResponse helpers, their headers and the RFC 5987 filename encoding.
 ---
 
+import { Code } from '@astrojs/starlight/components'
+import previewRoute from '@example-app/snippets/app/documents/[id]/preview/route.ts?raw'
+
 Three helpers build a `Response` for the cases a Poli Page route needs. The route handler factory uses them for its `kind` results; you call them yourself when you keep your own handler signature, such as a hand-written `GET(req)` export.
 
 ## PDF
@@ -33,20 +36,9 @@ The route handler reads the stream up to its first chunk before it builds the re
 
 ## Example
 
-```ts
-// app/documents/[id]/preview/route.ts: your own handler signature
-import { createPoliPageClient, previewResponse } from '@poli-page/nextjs'
+A route that keeps its own handler signature:
 
-export async function GET(
-  _req: Request,
-  ctx: { params: Promise<{ id: string }> },
-): Promise<Response> {
-  const { id } = await ctx.params
-  const client = createPoliPageClient()
-  const result = await client.documents.preview(id)
-  return previewResponse(result.html)
-}
-```
+<Code code={previewRoute} lang="ts" title="app/documents/[id]/preview/route.ts" />
 
 ## See also
 - [Route handlers](../route-handlers/)
