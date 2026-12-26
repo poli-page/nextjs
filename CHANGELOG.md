@@ -7,7 +7,8 @@ All notable changes to `@poli-page/nextjs` are documented here. Format follows [
 ### Changed
 
 - `@poli-page/sdk` is installed from a commit of `sdk-node`'s main branch, named in `sdk.pin` (SDK 0.29.0), in place of the npm range `^0.19.0`. A release goes back to an npm range first.
-- Contract tests: CI runs the integration cases of the contract that SDK commit pins (v0.29.0-dev.6, was v0.22.0), and every one must pass: the skip list is gone, and a run without `POLI_CONTRACT` fails.
+- Contract tests: CI runs the integration cases of the contract that SDK commit pins (v0.29.0, was v0.22.0), and every one must pass: the skip list is gone, and a run without `POLI_CONTRACT` fails.
+- The SDK's document descriptor types the optional `diagnostics`: what a render did silently (`clipped`, `missing-asset`, `dropped-font`). The example app's `POST /documents` answers it when the API sends it.
 - Example app: new routes `GET /render/preview`, `GET /me`, `GET /documents/{id}/proof` and `GET /documents/{id}/verify`.
 - Contract tests: the example app's demo manifest is checked against the contract's demo routes.
 - Example app: the demo explorer lists the four new routes, and its Get a document call uses `GET /documents/{id}`, which answers the descriptor as JSON to a request whose `Accept` header has no `text/html`. `GET /documents/{id}/descriptor` is gone.
