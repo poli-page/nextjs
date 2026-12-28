@@ -438,8 +438,8 @@ async function runCase(app: ExampleApp, c: ImplCase): Promise<void> {
 
 const DEMO_MANIFEST = resolve(EXAMPLE_APP, 'public/demo-manifest.json')
 
-/** The body at `url`; a network error or a 5xx is retried, like the workflows' `curl --retry 3`. */
-async function downloadText(url: string, retries = 3): Promise<string> {
+/** The body at `url`; a network error or a 5xx is retried for a minute, as in the workflows. */
+async function downloadText(url: string, retries = 12): Promise<string> {
   try {
     const res = await fetch(url)
     if (res.ok) return await res.text()
@@ -447,7 +447,7 @@ async function downloadText(url: string, retries = 3): Promise<string> {
     throw new Error(`${url} answered ${res.status}`)
   } catch (error) {
     if (retries === 0) throw error
-    await new Promise((done) => setTimeout(done, 1000))
+    await new Promise((done) => setTimeout(done, 5000))
     return downloadText(url, retries - 1)
   }
 }
@@ -502,7 +502,7 @@ if (!contractPath) {
       dir = mkdtempSync(join(tmpdir(), 'check-consumer-'))
       script = await downloadCheckConsumer(dir)
       fetchReleaseHistory()
-    }, CASE_TIMEOUT_MS)
+    }, 120_000)
 
     afterAll(() => {
       rmSync(dir, { recursive: true, force: true })
