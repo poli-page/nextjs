@@ -56,7 +56,7 @@ The render routes (`GET /render/pdf`, `GET /render/stream`, `GET /render/preview
 
 These parameters are a demo convenience: they let anyone who can reach the app render any template of the API key's organization and environment. Do not copy that into a real route; take the project and template from your own code, or check them against an allow-list.
 
-`GET /documents/[id]/thumbnails` reads the optional `width` (64 to 1200, default 400) and `format` (`png`, `jpeg`, `webp`). A value it does not accept answers 400 with a JSON `{ code: 'VALIDATION_ERROR', message, requestId: null, status }` body.
+`GET /documents/[id]/thumbnails` reads the optional `width` (an integer; the API checks its bounds) and `format` (`png`, `jpeg`, `webp`). A value it does not accept answers 400 with a JSON `{ code: 'VALIDATION_ERROR', message, requestId: null, status }` body.
 
 ## Snippets
 

@@ -543,6 +543,10 @@ if (!contractPath) {
       expect(checkConsumer(['docs'])).toEqual({ status: 0, output: '' })
     })
 
+    it('has sdk.pin and api-contract.pin on the same contract', () => {
+      expect(checkConsumer(['pins', '--sdk', 'poli-page/sdk-node'])).toEqual({ status: 0, output: '' })
+    }, 120_000)
+
     it('fails on an undocumented demo route', () => {
       const extended = JSON.parse(readFileSync(contractPath, 'utf8')) as {
         implDemo: Record<string, { method: string; path: string }>
