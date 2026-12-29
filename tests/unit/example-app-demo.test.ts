@@ -202,8 +202,8 @@ describe('GET /documents/{id}/thumbnails', () => {
     ['no parameter, leaving the API its defaults,', '', {}],
     ['blank parameters', '?width=&format=', {}],
     ['width and format', '?width=800&format=webp', { width: 800, format: 'webp' }],
-    ['the lower bound', '?width=64&format=png', { width: 64, format: 'png' }],
-    ['the upper bound', '?width=1200&format=jpeg', { width: 1200, format: 'jpeg' }],
+    ['a width below the API\'s bounds', '?width=1&format=png', { width: 1, format: 'png' }],
+    ['a width above the API\'s bounds', '?width=9999&format=jpeg', { width: 9999, format: 'jpeg' }],
   ])('passes %s to the SDK', async (_label, query, expected) => {
     const res = await call(query)
     expect(res.status).toBe(200)
@@ -211,11 +211,8 @@ describe('GET /documents/{id}/thumbnails', () => {
   })
 
   const notInteger = 'width must be an integer'
-  const outOfRange = 'width must be an integer from 64 to 1200'
 
   it.each([
-    ['a width below 64', '?width=63', outOfRange],
-    ['a width above 1200', '?width=1201', outOfRange],
     ['a width that is not a number', '?width=wide', notInteger],
     ['a fractional width', '?width=100.5', notInteger],
     ['an unknown format', '?format=gif', 'format must be one of png, jpeg, webp'],
