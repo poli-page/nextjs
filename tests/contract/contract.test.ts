@@ -554,12 +554,15 @@ if (!contractPath) {
       extended.implDemo['left.behind'] = { method: 'GET', path: '/left/behind' }
       const file = join(dir, 'extra-demo-route.json')
       writeFileSync(file, JSON.stringify(extended))
+      const [commit] = readFileSync(resolve(ROOT, 'api-contract.pin'), 'utf8').split(' ')
 
+      // The extended copy is itself refused: `docs` wants the pinned contract.
       expect(checkConsumer(['docs'], { POLI_CONTRACT: file })).toEqual({
         status: 1,
         output:
           'README.md: GET /left/behind is not documented\n' +
-          'docs/src/content/docs: GET /left/behind is not documented\n',
+          'docs/src/content/docs: GET /left/behind is not documented\n' +
+          `${file} is not the contract.json of poli-page/api-contract at ${commit}\n`,
       })
     })
   })
