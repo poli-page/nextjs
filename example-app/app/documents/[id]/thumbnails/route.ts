@@ -5,7 +5,7 @@ export const GET = createPoliPageRouteHandler<{ id: string }>(async ({ client, p
   const parsed = parseThumbnailOptions(req)
   if (!parsed.ok) {
     return Response.json(
-      { code: 'VALIDATION_ERROR', message: parsed.message, status: 400 },
+      { code: 'VALIDATION_ERROR', message: parsed.message, requestId: null, status: 400 },
       { status: 400 },
     )
   }

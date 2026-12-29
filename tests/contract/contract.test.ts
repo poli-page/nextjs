@@ -43,10 +43,10 @@ import { join, resolve } from 'node:path'
 import { ROOT } from '../unit/repo-files.js'
 
 // ---------------------------------------------------------------------------
-// Contract format 4 (README of poli-page/api-contract)
+// Contract format 6 (README of poli-page/api-contract)
 // ---------------------------------------------------------------------------
 
-const KNOWN_FORMAT_VERSION = 4
+const KNOWN_FORMAT_VERSION = 6
 
 /** The example app's key: a well-formed sandbox key, `pp_sandbox_` + 32 hex. */
 const TEST_API_KEY = 'pp_sandbox_0123456789abcdef0123456789abcdef'
