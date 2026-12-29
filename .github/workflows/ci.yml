@@ -69,3 +69,12 @@ jobs:
           # (set on the test job) and the repo to be enrolled at codecov.io.
           use_oidc: true
           fail_ci_if_error: false
+
+  # One check that sums up the PR jobs: the name the `main` ruleset requires for merges
+  # (the matrix names change with the versions tested).
+  ci:
+    if: always()
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.test.result }}" = success
