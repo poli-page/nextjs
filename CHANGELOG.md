@@ -6,11 +6,12 @@ All notable changes to `@poli-page/nextjs` are documented here. Format follows [
 
 ### Changed
 
-- `@poli-page/sdk` is installed from a commit of `sdk-node`'s main branch, named in `sdk.pin` (SDK 0.29.0), in place of the npm range `^0.19.0`. A release goes back to an npm range first.
-- Contract tests: CI runs the integration cases of the contract that SDK commit pins (v0.31.0, was v0.22.0), and every one must pass: the skip list is gone, and a run without `POLI_CONTRACT` fails.
+- `@poli-page/sdk` is installed from a commit of `sdk-node`'s main branch, named in `sdk.pin` (SDK 0.32.0), in place of the npm range `^0.19.0`. A release goes back to an npm range first.
+- Contract tests: CI runs the integration cases of the contract that SDK commit pins (v0.32.0-dev.7, was v0.22.0), and every one must pass: the skip list is gone, and a run without `POLI_CONTRACT` fails.
 - The SDK knows the error code `UNSUPPORTED_FEATURE` (422, not retried): the document uses something the renderer does not support. The route handler answers it like any other API error.
-- The SDK's document descriptor types the optional `diagnostics`: what a render did silently (`clipped`, `missing-asset`, `dropped-font`). The example app's `POST /documents` answers it when the API sends it.
+- The SDK's document descriptor types the optional `diagnostics`: what a render did silently (`clipped`, `missing-asset`, `dropped-font`, `missing-character`). The example app's `POST /documents` answers it when the API sends it.
 - Example app: new routes `GET /render/preview`, `GET /me`, `GET /documents/{id}/proof` and `GET /documents/{id}/verify`.
+- Example app: the 400 answers of `GET /documents/{id}/thumbnails` have `requestId: null`, and a `width` that is not an integer answers `width must be an integer`. Without `width`, the route no longer sends one, and the API's default (400) applies.
 - Contract tests: the example app's demo manifest is checked against the contract's demo routes.
 - Example app: the demo explorer lists the four new routes, and its Get a document call uses `GET /documents/{id}`, which answers the descriptor as JSON to a request whose `Accept` header has no `text/html`. `GET /documents/{id}/descriptor` is gone.
 - Docs: every page's TypeScript comes from files of `example-app/`, which its build type-checks (the API page's declarations are also checked against the package's), and the README links to such files. The README and the Route handlers page list the example app's routes, and the contract tests check that both name every demo route.

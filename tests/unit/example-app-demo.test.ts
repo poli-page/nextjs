@@ -199,7 +199,8 @@ describe('GET /documents/{id}/thumbnails', () => {
     })
 
   it.each([
-    ['no parameter', '', { width: 400 }],
+    ['no parameter, leaving the API its defaults,', '', {}],
+    ['blank parameters', '?width=&format=', {}],
     ['width and format', '?width=800&format=webp', { width: 800, format: 'webp' }],
     ['the lower bound', '?width=64&format=png', { width: 64, format: 'png' }],
     ['the upper bound', '?width=1200&format=jpeg', { width: 1200, format: 'jpeg' }],
@@ -209,19 +210,25 @@ describe('GET /documents/{id}/thumbnails', () => {
     expect(mocks.client.documents.thumbnails).toHaveBeenCalledWith('doc_1', expected)
   })
 
+  const notInteger = 'width must be an integer'
+  const outOfRange = 'width must be an integer from 64 to 1200'
+
   it.each([
-    ['a width below 64', '?width=63'],
-    ['a width above 1200', '?width=1201'],
-    ['a width that is not a number', '?width=wide'],
-    ['a fractional width', '?width=100.5'],
-    ['an unknown format', '?format=gif'],
-  ])('answers 400 with a JSON body for %s', async (_label, query) => {
+    ['a width below 64', '?width=63', outOfRange],
+    ['a width above 1200', '?width=1201', outOfRange],
+    ['a width that is not a number', '?width=wide', notInteger],
+    ['a fractional width', '?width=100.5', notInteger],
+    ['an unknown format', '?format=gif', 'format must be one of png, jpeg, webp'],
+  ])('answers 400 with a JSON body for %s', async (_label, query, message) => {
     const res = await call(query)
     expect(res.status).toBe(400)
     expect(res.headers.get('content-type')).toContain('application/json')
-    const body = (await res.json()) as { code: string; status: number; message: string }
-    expect(body).toMatchObject({ code: 'VALIDATION_ERROR', status: 400 })
-    expect(body.message).not.toBe('')
+    expect(await res.json()).toStrictEqual({
+      code: 'VALIDATION_ERROR',
+      message,
+      requestId: null,
+      status: 400,
+    })
     expect(mocks.client.documents.thumbnails).not.toHaveBeenCalled()
   })
 })

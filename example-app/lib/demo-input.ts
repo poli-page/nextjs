@@ -6,7 +6,6 @@ export const DEFAULT_NAME = 'SDK Demo'
 
 export const THUMBNAIL_WIDTH_MIN = 64
 export const THUMBNAIL_WIDTH_MAX = 1200
-export const THUMBNAIL_DEFAULT_WIDTH = 400
 export const THUMBNAIL_FORMATS = ['png', 'jpeg', 'webp'] as const
 
 export interface DemoRenderInput {
@@ -39,24 +38,28 @@ export function demoRenderInput(req: Request): DemoRenderInput {
 }
 
 export type ThumbnailParse =
-  | { ok: true; options: ThumbnailOptions & { width: number } }
+  | { ok: true; options: ThumbnailOptions }
   | { ok: false; message: string }
 
-/** The thumbnail options from `?width=` (64 to 1200, default 400) and `?format=` (png, jpeg, webp). */
+/**
+ * The thumbnail options from `?width=` (64 to 1200) and `?format=` (png, jpeg, webp). An absent one
+ * is left out, so the API's default applies.
+ */
 export function parseThumbnailOptions(req: Request): ThumbnailParse {
   const params = new URL(req.url).searchParams
   const rawWidth = params.get('width')
-  let width = THUMBNAIL_DEFAULT_WIDTH
+  const options: ThumbnailOptions = {}
   if (rawWidth !== null && rawWidth !== '') {
-    width = Number(rawWidth)
-    if (!Number.isInteger(width) || width < THUMBNAIL_WIDTH_MIN || width > THUMBNAIL_WIDTH_MAX) {
+    const width = Number(rawWidth)
+    if (!Number.isInteger(width)) return { ok: false, message: 'width must be an integer' }
+    if (width < THUMBNAIL_WIDTH_MIN || width > THUMBNAIL_WIDTH_MAX) {
       return {
         ok: false,
         message: `width must be an integer from ${THUMBNAIL_WIDTH_MIN} to ${THUMBNAIL_WIDTH_MAX}`,
       }
     }
+    options.width = width
   }
-  const options: ThumbnailOptions & { width: number } = { width }
   const rawFormat = params.get('format')
   if (rawFormat !== null && rawFormat !== '') {
     const format = THUMBNAIL_FORMATS.find((f) => f === rawFormat)
