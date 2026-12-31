@@ -48,7 +48,7 @@
     },
     {
       "id": "auth-whoami",
-      "group": "Render",
+      "group": "Identity",
       "label": "Who am I",
       "call": "auth.whoami()",
       "method": "GET",
@@ -115,7 +115,7 @@
       "method": "GET",
       "route": "/documents/{id}/thumbnails",
       "fields": [
-        "width",
+        "shortSide",
         "format"
       ],
       "code": "const result = await client.documents.thumbnails(params.id, parsed.options)",

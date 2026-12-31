@@ -40,17 +40,17 @@ export type ThumbnailParse =
   | { ok: false; message: string }
 
 /**
- * The thumbnail options from `?width=` (an integer) and `?format=` (png, jpeg, webp). An absent one
- * is left out, so the API's default applies; the API also owns the width's bounds.
+ * The thumbnail options from `?shortSide=` (an integer) and `?format=` (png, jpeg, webp). An absent one
+ * is left out, so the API's default applies; the API also owns the short side's bounds.
  */
 export function parseThumbnailOptions(req: Request): ThumbnailParse {
   const params = new URL(req.url).searchParams
-  const rawWidth = params.get('width')
+  const rawShortSide = params.get('shortSide')
   const options: ThumbnailOptions = {}
-  if (rawWidth !== null && rawWidth !== '') {
-    const width = Number(rawWidth)
-    if (!Number.isInteger(width)) return { ok: false, message: 'width must be an integer' }
-    options.width = width
+  if (rawShortSide !== null && rawShortSide !== '') {
+    const shortSide = Number(rawShortSide)
+    if (!Number.isInteger(shortSide)) return { ok: false, message: 'shortSide must be an integer' }
+    options.shortSide = shortSide
   }
   const rawFormat = params.get('format')
   if (rawFormat !== null && rawFormat !== '') {

@@ -200,21 +200,22 @@ describe('GET /documents/{id}/thumbnails', () => {
 
   it.each([
     ['no parameter, leaving the API its defaults,', '', {}],
-    ['blank parameters', '?width=&format=', {}],
-    ['width and format', '?width=800&format=webp', { width: 800, format: 'webp' }],
-    ['a width below the API\'s bounds', '?width=1&format=png', { width: 1, format: 'png' }],
-    ['a width above the API\'s bounds', '?width=9999&format=jpeg', { width: 9999, format: 'jpeg' }],
+    ['blank parameters', '?shortSide=&format=', {}],
+    ['shortSide and format', '?shortSide=800&format=webp', { shortSide: 800, format: 'webp' }],
+    ['a shortSide below the API\'s bounds', '?shortSide=1&format=png', { shortSide: 1, format: 'png' }],
+    ['a shortSide above the API\'s bounds', '?shortSide=9999&format=jpeg', { shortSide: 9999, format: 'jpeg' }],
+    ['the deprecated width, which the route does not read,', '?width=800', {}],
   ])('passes %s to the SDK', async (_label, query, expected) => {
     const res = await call(query)
     expect(res.status).toBe(200)
     expect(mocks.client.documents.thumbnails).toHaveBeenCalledWith('doc_1', expected)
   })
 
-  const notInteger = 'width must be an integer'
+  const notInteger = 'shortSide must be an integer'
 
   it.each([
-    ['a width that is not a number', '?width=wide', notInteger],
-    ['a fractional width', '?width=100.5', notInteger],
+    ['a shortSide that is not a number', '?shortSide=wide', notInteger],
+    ['a fractional shortSide', '?shortSide=100.5', notInteger],
     ['an unknown format', '?format=gif', 'format must be one of png, jpeg, webp'],
   ])('answers 400 with a JSON body for %s', async (_label, query, message) => {
     const res = await call(query)
@@ -332,6 +333,22 @@ describe('public/demo-manifest.json', () => {
       expect(normalize(source)).toContain(normalize(call.code))
     },
   )
+
+  it('names only fields and groups that the demo explorer knows', () => {
+    const explorer = readFileSync(join(publicDir, 'poli-demo/demo.js'), 'utf8')
+    const declared = (pattern: RegExp): string => pattern.exec(explorer)?.[1] ?? ''
+    const fields = declared(/const FIELDS = \{\n([\s\S]*?)\n\};/)
+    const groups = declared(/const GROUPS = \[(.*)\];/)
+
+    for (const call of manifest.calls) {
+      expect(groups).toContain(`'${call.group}'`)
+      for (const field of call.fields) expect(fields).toMatch(new RegExp(`^\\t${field}: `, 'm'))
+    }
+  })
+
+  it("lists the identity call in the explorer's Identity group", () => {
+    expect(manifest.calls.find((c) => c.id === 'auth-whoami')?.group).toBe('Identity')
+  })
 
   it('flags the calls that need, store or delete a document', () => {
     const byFlag = (flag: 'needsDocument' | 'storesDocument' | 'deletesDocument'): string[] =>
