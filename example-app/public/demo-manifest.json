@@ -115,7 +115,7 @@
       "method": "GET",
       "route": "/documents/{id}/thumbnails",
       "fields": [
-        "width",
+        "shortSide",
         "format"
       ],
       "code": "const result = await client.documents.thumbnails(params.id, parsed.options)",
