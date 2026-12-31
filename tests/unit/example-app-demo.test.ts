@@ -346,6 +346,10 @@ describe('public/demo-manifest.json', () => {
     }
   })
 
+  it("lists the identity call in the explorer's Identity group", () => {
+    expect(manifest.calls.find((c) => c.id === 'auth-whoami')?.group).toBe('Identity')
+  })
+
   it('flags the calls that need, store or delete a document', () => {
     const byFlag = (flag: 'needsDocument' | 'storesDocument' | 'deletesDocument'): string[] =>
       manifest.calls.filter((c) => c[flag]).map((c) => c.id)

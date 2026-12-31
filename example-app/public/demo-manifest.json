@@ -48,7 +48,7 @@
     },
     {
       "id": "auth-whoami",
-      "group": "Render",
+      "group": "Identity",
       "label": "Who am I",
       "call": "auth.whoami()",
       "method": "GET",

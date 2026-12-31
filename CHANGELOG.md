@@ -6,7 +6,7 @@ All notable changes to `@poli-page/nextjs` are documented here. Format follows [
 
 ### Changed
 
-- **Breaking (example app):** `GET /documents/{id}/thumbnails` reads `shortSide` (the short side of each page in pixels) in place of `width`, which the API deprecates; the route ignores `width`. Any integer goes to the API, which owns the bounds (50 to 2000): the route refused a width outside 64 to 1200. The demo explorer's field is now Short side.
+- **Breaking (example app):** `GET /documents/{id}/thumbnails` reads `shortSide` (the short side of each page in pixels) in place of `width`, which the API deprecates; the route ignores `width`. Any integer goes to the API, which owns the bounds (50 to 2000): the route refused a width outside 64 to 1200. The demo explorer's field is now Short side, and it lists Who am I in its new Identity group.
 - The SDK types `shortSide` on `ThumbnailOptions` and deprecates `width`; the API refuses both together.
 - `@poli-page/sdk` is installed from a commit of `sdk-node`'s main branch, named in `sdk.pin` (SDK 0.32.0), in place of the npm range `^0.19.0`. A release goes back to an npm range first.
 - Contract tests: CI runs the integration cases of the contract that SDK commit pins (v0.32.0, was v0.22.0), and every one must pass: the skip list is gone, and a run without `POLI_CONTRACT` fails.
