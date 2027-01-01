@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@poli-page/nextjs": "file:..",
-    "@poli-page/sdk": "github:poli-page/sdk-node#4205416fe13263bdaaa6d56086da5b66d88cc67a",
+    "@poli-page/sdk": "github:poli-page/sdk-node#cba157f6ebbe45a6b3d72cdeaab0620aef569012",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

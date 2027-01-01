@@ -8,10 +8,10 @@ All notable changes to `@poli-page/nextjs` are documented here. Format follows [
 
 - **Breaking (example app):** `GET /documents/{id}/thumbnails` reads `shortSide` (the short side of each page in pixels) in place of `width`, which the API deprecates; the route ignores `width`. Any integer goes to the API, which owns the bounds (50 to 2000): the route refused a width outside 64 to 1200. The demo explorer's field is now Short side, and it lists Who am I in its new Identity group.
 - The SDK types `shortSide` on `ThumbnailOptions` and deprecates `width`; the API refuses both together.
-- `@poli-page/sdk` is installed from a commit of `sdk-node`'s main branch, named in `sdk.pin` (SDK 0.32.0), in place of the npm range `^0.19.0`. A release goes back to an npm range first.
-- Contract tests: CI runs the integration cases of the contract that SDK commit pins (v0.32.0, was v0.22.0), and every one must pass: the skip list is gone, and a run without `POLI_CONTRACT` fails.
+- `@poli-page/sdk` is installed from a commit of `sdk-node`'s main branch, named in `sdk.pin` (SDK 0.33.0), in place of the npm range `^0.19.0`. A release goes back to an npm range first.
+- Contract tests: CI runs the integration cases of the contract that SDK commit pins (v0.33.0-dev.2, was v0.22.0), and every one must pass: the skip list is gone, and a run without `POLI_CONTRACT` fails.
 - The SDK knows the error code `UNSUPPORTED_FEATURE` (422, not retried): the document uses something the renderer does not support. The route handler answers it like any other API error.
-- The SDK's document descriptor types the optional `diagnostics`: what a render did silently (`clipped`, `missing-asset`, `dropped-font`, `missing-character`). The example app's `POST /documents` answers it when the API sends it.
+- The SDK's document descriptor types the optional `diagnostics`: what a render did silently (`clipped`, `missing-asset`, `dropped-font`, `missing-character`, `ignored-attribute`, `ignored-style`). The example app's `POST /documents` answers it when the API sends it.
 - Example app: new routes `GET /render/preview`, `GET /me`, `GET /documents/{id}/proof` and `GET /documents/{id}/verify`.
 - Example app: the 400 answers of `GET /documents/{id}/thumbnails` have `requestId: null`, and a `shortSide` that is not an integer answers `shortSide must be an integer`. Without `shortSide`, the route sends no size, and the API's default (400) applies.
 - Contract tests: the example app's demo manifest is checked against the contract's demo routes.
