@@ -18,8 +18,9 @@
  *
  * The contract repo's `check-consumer.py` (Python 3.9+), downloaded at the commit
  * `api-contract.pin` names, checks the example app's demo manifest against the contract's
- * `implDemo`, and that the README and the docs site name every one of those routes, with a
- * CHANGELOG entry for a pin moved since the last release.
+ * `implDemo` (each route's group and fields included), its demo kit (`public/poli-demo/`) against
+ * the one that commit publishes, and that the README and the docs site name every `implDemo`
+ * route, with a CHANGELOG entry for a pin moved since the last release.
  *
  * Locally: build first (`npm run build`, then `npm ci && npm run build` in `example-app/`), then
  * `POLI_CONTRACT=/path/to/contract.json npm test`. A missing POLI_CONTRACT fails the run.
