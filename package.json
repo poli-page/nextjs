@@ -64,7 +64,7 @@
     }
   },
   "dependencies": {
-    "@poli-page/sdk": "github:poli-page/sdk-node#cba157f6ebbe45a6b3d72cdeaab0620aef569012"
+    "@poli-page/sdk": "github:poli-page/sdk-node#1c7ee9398ad39d44d3211f24c286824f2615c3f4"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
